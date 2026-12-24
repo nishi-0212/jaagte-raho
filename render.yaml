@@ -1,0 +1,25 @@
+# Free hosting on Render (https://render.com). Steps: docs/free-hosting.md
+services:
+  - type: web
+    name: jaagte-raho
+    runtime: docker
+    plan: free
+    dockerCommand: python -m jaagte.solo
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL # asked for once: the connection string from Neon
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: jaagte-queue, property: connectionString }
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: DEMO
+        value: "true"
+      - key: KEEP_CHECKS_DAYS
+        value: "7"
+
+  - type: keyvalue
+    name: jaagte-queue
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # reachable only by the service above

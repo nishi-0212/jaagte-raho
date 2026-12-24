@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Manage · Jaagte raho</title>
+<link rel="stylesheet" href="/static/style.css">
+<style nonce="{{ nonce }}">
+.ask { padding: 112px 0 88px; text-align: center; }
+.big { display: flex; gap: 8px; margin: 40px auto 0; padding: 8px; max-width: 560px; border: 1px solid var(--edge); border-radius: 99px; transition: box-shadow .2s, border-color .2s; }
+.big:focus-within { border-color: var(--ink); box-shadow: 0 0 0 6px rgb(255 185 56 / .3); }
+.big input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 8px 8px 8px 24px; } input::placeholder { color: #767981; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#sign-in .ask { padding-top: 24px; }
+.site { animation: arrive .4s ease backwards; } @keyframes arrive { from { opacity: 0; translate: 0 12px; } }
+.paused .name { color: var(--soft); } .watch { position: relative; width: 52px; height: 32px; flex: none; border-radius: 99px; background: #85888f; transition: background .25s; }
+.watch::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: translate .25s; }
+.watch[aria-checked=true] { background: var(--ink); } .watch[aria-checked=true]::after { translate: 20px 0; }
+.alerts { margin-top: 72px; } .alerts summary { cursor: pointer; } .alerts ul { list-style: none; margin: 16px 0 0; padding: 0; } .alerts li { padding: 10px 0; }
+dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; border: 0; border-radius: 28px; padding: 48px; color: inherit; box-shadow: 0 24px 80px rgb(27 28 32 / .22); }
+dialog[open] { animation: arrive .3s ease; } dialog::backdrop { background: rgb(255 255 255 / .8); }
+dialog label { display: block; margin-top: 28px; color: var(--soft); font-size: 1rem; }
+dialog input { display: block; width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; padding: 6px 0; background: none; }
+dialog input:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 1px var(--ink); }
+dialog details { margin-top: 32px; } dialog summary { cursor: pointer; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: end; }
+.actions { display: flex; align-items: center; gap: 24px; margin-top: 40px; } .actions .danger { margin-left: auto; }
+@media (max-width: 520px) { .ask { padding: 72px 0 56px; } dialog { padding: 32px 24px; } .actions { gap: 16px; } .pill { padding: 14px 22px; } }
+</style>
+</head>
+<body data-mood="well">
+<main>
+  <section id="sign-in" hidden>
+    {% include "_lantern.html" %}
+    <form class="ask">
+      <h1>Who goes there?</h1>
+      <div class="big"><label class="sr" for="token">Admin token</label><input id="token" type="password" placeholder="Your admin token" autocomplete="current-password" required><button class="pill">Sign in</button></div>
+      <p class="problem" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="signed-in" hidden>
+    <form id="add" class="ask">
+      <h1>What should we watch?</h1>
+      <div class="big"><label class="sr" for="address">Website address</label><input id="address" inputmode="url" placeholder="yourwebsite.com" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="pill">Watch</button></div>
+      <p class="problem" role="alert"></p>
+    </form>
+    <p id="problem" class="problem" role="alert"></p>
+    <div id="sites"></div>
+    <details id="alerts" class="alerts"><summary></summary><ul></ul></details>
+  </section>
+</main>
+<footer><a href="/">Status page</a><button id="sign-out" class="plain" hidden>Sign out</button></footer>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form>
+    <h2 id="editor-title"></h2>
+    <label>Name <input name="name" required maxlength="100"></label>
+    <label>Address <input name="url" type="url" required></label>
+    <details>
+      <summary class="soft">Fine-tune</summary>
+      <div class="pair">
+        <label>Check every, seconds <input name="interval_seconds" type="number" required min="10" max="86400"></label>
+        <label>Wait at most, seconds <input name="timeout_seconds" type="number" required min="0.1" max="{{ max_timeout }}" step="any"></label>
+        <label>Down after, failed checks <input name="fail_threshold" type="number" required min="1" max="20"></label>
+        <label>Back after, good checks <input name="recover_threshold" type="number" required min="1" max="20"></label>
+      </div>
+    </details>
+    <p class="problem" role="alert"></p>
+    <div class="actions"><button class="pill">Save</button><button type="button" class="plain" data-close>Cancel</button><button type="button" id="delete" class="danger">Delete</button></div>
+  </form>
+</dialog>
+
+<dialog id="remover" aria-labelledby="remover-title">
+  <form>
+    <h2 id="remover-title"></h2>
+    <p class="soft">Its history goes too, and cannot be brought back. To keep the history, switch the site off instead.</p>
+    <p class="problem" role="alert"></p>
+    <div class="actions"><button type="button" class="pill" data-close>Keep it</button><button class="danger">Delete site</button></div>
+  </form>
+</dialog>
+
+<script nonce="{{ nonce }}">
+"use strict";
+const $ = (selector, root = document) => root.querySelector(selector);
+const KEY = "jaagte-admin-token";
+const LABELS = { name: "Name", url: "Address", interval_seconds: "Check every", timeout_seconds: "Wait at most", fail_threshold: "Down after", recover_threshold: "Back after" };
+const FIELDS = Object.keys(LABELS);
+const SAYS = { up: "Up", down: "Down", unknown: "Taking a first look", paused: "Not watching" };
+let token = sessionStorage.getItem(KEY);
+let editing = null, newest = 0;
+const rows = new Map();
+
+class SignedOut extends Error {}
+
+async function call(method, path, body) {
+  if (method !== "GET") newest++; // answers already on their way are out of date
+  let response;
+  try {
+    response = await fetch("/api" + path, {
+      method,
+      headers: { Authorization: "Bearer " + token, ...(body && { "Content-Type": "application/json" }) },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Could not reach the server. Try again.");
+  }
+  if (response.status === 401) { signOut("That token was not accepted."); throw new SignedOut(); }
+  if (response.ok) return response.status === 204 ? null : response.json();
+  const { detail } = await response.json().catch(() => ({}));
+  if (Array.isArray(detail)) {
+    throw new Error(detail.map(d => `${LABELS[d.loc.at(-1)] ?? d.loc.at(-1)}: ${d.msg.replace("Value error, ", "")}`).join(". "));
+  }
+  throw new Error(detail || `The server answered ${response.status}. Try again.`);
+}
+
+// Site names are only ever added as text, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function ago(text) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(text)) / 1000));
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+}
+
+function newRow() {
+  const row = {
+    name: el("span", { className: "name" }),
+    note: el("span", { className: "soft small" }),
+    edit: el("button", { className: "plain", onclick: () => openEditor(row.site) }, "Edit"),
+    watch: el("button", { className: "watch", onclick: () => toggle(row) }),
+  };
+  row.watch.setAttribute("role", "switch");
+  row.node = el("div", {}, el("span", { className: "dot" }), el("span", { className: "who" }, row.name, row.note), row.edit, row.watch);
+  return row;
+}
+
+function draw(row) {
+  const { site } = row, state = site.enabled ? site.status : "paused";
+  row.node.className = `site line ${state}`;
+  row.name.textContent = site.name;
+  row.note.textContent = SAYS[state] + (["up", "down"].includes(state) && site.last_checked_at ? `, checked ${ago(site.last_checked_at)}` : "");
+  row.edit.hidden = site.is_demo; // its settings belong to the "try it" section
+  row.edit.ariaLabel = `Edit ${site.name}`;
+  row.watch.ariaLabel = `Watch ${site.name}`;
+  row.watch.ariaChecked = String(site.enabled);
+}
+
+function drawAlerts(alerts) {
+  const failed = alerts.filter(a => a.status === "failed").length;
+  const words = { pending: "waiting to send", sending: "sending", sent: "sent", failed: "could not be sent" };
+  $("#alerts").hidden = !alerts.length;
+  $("#alerts summary").textContent = failed ? `Recent alerts, ${failed} could not be sent` : "Recent alerts";
+  $("#alerts summary").className = failed ? "danger" : "soft";
+  $("#alerts ul").replaceChildren(...alerts.map(a => el("li", {}, a.subject + " ",
+    el("span", { className: "soft" }, `${words[a.status]} by ${a.channel}, ${ago(a.sent_at ?? a.created_at)}${a.last_error ? ` (${a.last_error})` : ""}`))));
+}
+
+async function refresh() {
+  const mine = ++newest;
+  try {
+    const [sites, alerts] = await Promise.all([call("GET", "/sites"), call("GET", "/alerts?limit=10")]);
+    if (mine !== newest || !token) return; // a later refresh, change or sign-out overtook this one
+    $("#problem").textContent = "";
+    const arriving = $("#signed-in").hidden;
+    $("#sign-in").hidden = true;
+    $("#signed-in").hidden = $("#sign-out").hidden = false;
+    if (arriving) $("#address").focus();
+    const ids = new Set(sites.map(s => s.id));
+    for (const [id, row] of rows) if (!ids.has(id)) { row.node.remove(); rows.delete(id); }
+    for (const site of sites) { // newest ends up first
+      if (!rows.has(site.id)) { rows.set(site.id, newRow()); $("#sites").prepend(rows.get(site.id).node); }
+      rows.get(site.id).site = site;
+      draw(rows.get(site.id));
+    }
+    drawAlerts(alerts);
+  } catch (error) {
+    if (error instanceof SignedOut || mine !== newest || !token) return;
+    $("#problem").textContent = error.message;
+    if ($("#signed-in").hidden) signOut(error.message);
+  }
+}
+
+function signOut(message = "") {
+  token = null;
+  sessionStorage.removeItem(KEY);
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  rows.clear();
+  $("#sites").replaceChildren();
+  drawAlerts([]);
+  $("#signed-in").hidden = $("#sign-out").hidden = true;
+  $("#sign-in").hidden = false;
+  $("#sign-in .problem").textContent = message;
+  $("#token").focus();
+}
+
+async function toggle(row) {
+  if (row.busy) return;
+  row.busy = true;
+  try {
+    row.site = await call("PATCH", `/sites/${row.site.id}`, { enabled: !row.site.enabled });
+    draw(row);
+  } catch (error) {
+    if (!(error instanceof SignedOut)) $("#problem").textContent = error.message;
+  } finally {
+    row.busy = false;
+  }
+}
+
+function openEditor(site) {
+  editing = site;
+  const form = $("#editor form");
+  $("#editor-title").textContent = site.name;
+  for (const name of FIELDS) form.elements[name].value = site[name];
+  $(".problem", form).textContent = "";
+  $("#editor details").open = false;
+  $("#editor").showModal();
+}
+
+function onSubmit(form, save) {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (form.busy) return;
+    form.busy = true;
+    $(".problem", form).textContent = "";
+    try {
+      await save();
+      form.closest("dialog")?.close();
+      await refresh();
+    } catch (error) {
+      if (!(error instanceof SignedOut)) $(".problem", form).textContent = error.message;
+    } finally {
+      form.busy = false;
+    }
+  });
+}
+document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
+
+// A bad value inside the closed "Fine-tune" part would otherwise stop Save without a word.
+$("#editor").addEventListener("invalid", event => {
+  const part = event.target.closest("details");
+  if (part) part.open = true;
+}, true);
+
+onSubmit($("#editor form"), () => {
+  const form = $("#editor form");
+  const values = Object.fromEntries(FIELDS.map(name => {
+    const input = form.elements[name];
+    return [name, input.type === "number" ? input.valueAsNumber : input.value];
+  }));
+  return call("PATCH", `/sites/${editing.id}`, values);
+});
+$("#delete").onclick = () => {
+  $("#editor").close();
+  $("#remover-title").textContent = `Delete ${editing.name}?`;
+  $("#remover .problem").textContent = "";
+  $("#remover").showModal();
+};
+onSubmit($("#remover form"), () => call("DELETE", `/sites/${editing.id}`));
+
+onSubmit($("#add"), async () => {
+  const typed = $("#address").value.trim();
+  const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed) ? typed : "https://" + typed;
+  if (/\s/.test(typed) || !URL.canParse(url)) throw new Error("That does not look like a website address.");
+  await call("POST", "/sites", { name: new URL(url).hostname.replace(/^www\./, "").slice(0, 100) || url, url });
+  $("#address").value = "";
+  for (const seconds of [1, 2, 4]) setTimeout(() => token && refresh(), seconds * 1000); // see its first check land
+});
+
+$("#sign-in form").addEventListener("submit", event => {
+  event.preventDefault();
+  token = $("#token").value.trim();
+  $("#token").value = "";
+  if (!/^[\x21-\x7e]+$/.test(token)) return signOut("That token was not accepted.");
+  sessionStorage.setItem(KEY, token);
+  refresh();
+});
+$("#sign-out").onclick = () => signOut();
+
+if (token) refresh(); else signOut();
+setInterval(() => { if (token && !document.hidden) refresh(); }, 5000);
+setInterval(() => rows.forEach(draw), 1000);
+</script>
+</body>
+</html>

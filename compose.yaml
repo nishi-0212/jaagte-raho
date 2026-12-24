@@ -1,0 +1,85 @@
+x-app: &app
+  build: .
+  image: jaagte-raho
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql://jaagte:${POSTGRES_PASSWORD:?copy .env.example to .env and fill it in}@db:5432/jaagte
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?copy .env.example to .env and fill it in}
+    # Only this machine can reach it directly. The "https" profile puts Caddy in front.
+    ports: ["127.0.0.1:${PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "jaagte.worker"]
+    deploy: { replicas: 2 }
+    stop_grace_period: 45s
+    environment:
+      <<: *env
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jaagte
+      POSTGRES_DB: jaagte
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "jaagte", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # docker compose --profile demo up: a website that fails on purpose
+  fakesite:
+    <<: *app
+    profiles: ["demo"]
+    command: ["python", "-m", "jaagte.fakesite", "9000"]
+    environment: {}
+    depends_on: {}
+    ports: ["127.0.0.1:9000:9000"]
+
+  # docker compose --profile https up: real certificate for DOMAIN
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:-localhost}", "--to", "api:8000"]
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+
+volumes:
+  db:
+  caddy:
