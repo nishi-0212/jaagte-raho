@@ -51,7 +51,7 @@ if (form) {
 // the lane only acts them out, one at a time.
 const knocks = document.getElementById("knocks");
 const buttons = [...document.querySelectorAll("[data-run]")];
-let following = false;
+let following = null; // the run being acted out, or the first look for one
 
 async function show(steps, i) {
   const step = steps[i], alerts = steps.slice(0, i + 1).filter(s => s.tone === "alert").length;
@@ -65,9 +65,10 @@ async function show(steps, i) {
 }
 
 // Follow a run to its end, whoever started it.
-async function follow() {
-  if (following) return;
-  following = true;
+function follow() {
+  return following ??= tale().finally(() => { following = null; });
+}
+async function tale() {
   let told = -1, alerts = 0;
   try {
     for (;;) {
@@ -98,13 +99,14 @@ async function follow() {
       lane.patrol(4000);
     }
     buttons.forEach(b => { b.disabled = false; });
-    following = false;
     refresh();
   }
 }
 async function run(kind) {
-  if (following) return;
+  if (buttons[0].disabled) return;
+  buttons.forEach(b => { b.disabled = true; });
   try { await fetch(`/demo/${kind}`, { method: "POST" }); } catch { /* follow() reports it */ }
+  await following; // the first look may have come back empty just before this run began
   follow();
 }
 if (buttons.length) {
