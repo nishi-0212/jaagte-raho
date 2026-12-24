@@ -16,6 +16,7 @@ from .alerts import Channel, channels_from, deliver_one
 from .checker import check, make_client
 from .config import MAX_TIMEOUT_SECONDS, Settings
 from .db import connect, migrate
+from .guard import GuardedTransport
 from .queue import Claim, DueQueue
 
 log = logging.getLogger("jaagte.worker")
@@ -47,7 +48,11 @@ class Worker:
     async def run(self) -> None:
         s = self._settings
         log.info("worker %s awake; alerts by %s", self.name, [c.name for c in self._channels])
-        async with make_client(s.concurrency) as self._client:
+        guarded = GuardedTransport(s.concurrency, {s.render_external_hostname})
+        async with (
+            make_client(s.concurrency) as self._client,
+            make_client(s.concurrency, guarded) as self._guarded_client,
+        ):
             async with asyncio.TaskGroup() as loops:
                 loops.create_task(self._repeat(self._claim_and_check, s.poll_seconds))
                 loops.create_task(self._repeat(self._reconcile, s.reconcile_seconds))
@@ -103,11 +108,13 @@ class Worker:
             if site is None:
                 await self._queue.remove(claim.site_id)
                 return
-            result = await check(self._client, site["url"], site["timeout_seconds"])
+            client = self._guarded_client if site["visitor"] else self._client
+            result = await check(client, site["url"], site["timeout_seconds"])
             await store.record(
                 self._pool, site["id"], site["seq"], result, [c.name for c in self._channels]
             )
-            await self._queue.done(claim, site["interval_seconds"])
+            wait = await store.next_check_in(self._pool, site["id"])
+            await self._queue.done(claim, wait or site["interval_seconds"])
         except Exception:
             log.exception("check of site %s was not completed", claim.site_id)
 
@@ -124,6 +131,7 @@ class Worker:
         await self._queue.heartbeat(self.name)
 
     async def _prune(self) -> None:
+        await store.forget_expired(self._pool)
         await store.prune_checks(self._pool, self._settings.keep_checks_days)
 
     def _deliverer(self, channel: Channel) -> Callable[[], Awaitable[bool]]:

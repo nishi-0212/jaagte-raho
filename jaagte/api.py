@@ -16,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl
 from redis.asyncio import Redis
 
+from . import visitors
 from .config import MAX_TIMEOUT_SECONDS, Settings
 from .db import connect, migrate
 from .demo import Demo
@@ -73,6 +74,10 @@ class SiteChanges(BaseModel):
     enabled: bool = None
 
 
+class Wanted(BaseModel):
+    url: Annotated[str, Field(min_length=1, max_length=500)]
+
+
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -109,6 +114,7 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
     app = FastAPI(title="Jaagte raho", lifespan=lifespan)
     app.state.settings = settings
     app.state.demo = None
+    adds = visitors.RateLimit(visitors.ADDS_PER_HOUR)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
     async def check_soon(site_id: int) -> None:
@@ -119,9 +125,81 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
             log.warning("could not queue site %s; a worker will pick it up", site_id)
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    async def home_page(request: Request) -> Response:
+        owner = visitors.owner_of(request.cookies.get(visitors.COOKIE))
+        mine: dict[str, Any] = {"sites": [], "incidents": []}
+        if owner and settings.visitor_sites:
+            await visitors.still_here(app.state.pool, owner)
+            mine = await status_summary(app.state.pool, owner)
+        broken = app.state.demo and await app.state.pool.fetchval(
+            "SELECT status = 'down' FROM sites WHERE is_demo AND enabled"
+        )
+        return _page(
+            request,
+            "home.html",
+            mine
+            | {
+                "mood": "down" if broken else "well",
+                "demo": app.state.demo is not None,
+                "visitor_sites": settings.visitor_sites,
+                "limit": visitors.SITES_PER_VISITOR,
+                "keep_days": visitors.KEEP_DAYS,
+                "every_minutes": visitors.INTERVAL_SECONDS // 60,
+                "naps": settings.naps,
+                "repo_url": settings.repo_url,
+            },
+        )
+
+    @app.get("/status", response_class=HTMLResponse, include_in_schema=False)
     async def status_page(request: Request) -> Response:
-        extra = {"demo": app.state.demo is not None, "repo_url": settings.repo_url}
-        return _page(request, "status.html", await status_summary(app.state.pool) | extra)
+        summary = await status_summary(app.state.pool)
+        return _page(request, "status.html", summary | {"repo_url": settings.repo_url})
+
+    def visitors_welcome() -> None:
+        if not settings.visitor_sites:
+            raise HTTPException(404, "Adding sites is not switched on")
+
+    @app.post(
+        "/watch",
+        status_code=201,
+        include_in_schema=False,
+        dependencies=[Depends(visitors_welcome)],
+    )
+    async def watch(request: Request, response: Response, wanted: Wanted) -> dict[str, int]:
+        cookie = request.cookies.get(visitors.COOKIE) or visitors.new_cookie()
+        # The first address is the client's own word, so it is only good for a soft limit.
+        # The limit on everyone together does not depend on it.
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        who = forwarded or (request.client.host if request.client else "?")
+        if not adds.allow(who[:64]):
+            raise HTTPException(429, "That is a lot of sites. Please try again in an hour.")
+        own = {settings.render_external_hostname.lower(), (request.url.hostname or "").lower()}
+        try:
+            url = await visitors.clean_address(wanted.url, own)
+            site_id = await visitors.add(app.state.pool, visitors.owner_of(cookie), url)
+        except visitors.Refused as exc:
+            raise HTTPException(400, str(exc)) from None
+        await check_soon(site_id)
+        response.set_cookie(
+            visitors.COOKIE,
+            cookie,
+            max_age=365 * 86400,
+            httponly=True,
+            samesite="lax",
+            secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https",
+        )
+        return {"id": site_id}
+
+    @app.delete(
+        "/watch/{site_id}",
+        status_code=204,
+        include_in_schema=False,
+        dependencies=[Depends(visitors_welcome)],
+    )
+    async def unwatch(request: Request, site_id: int) -> None:
+        owner = visitors.owner_of(request.cookies.get(visitors.COOKIE))
+        if not await visitors.remove(app.state.pool, owner, site_id):
+            raise HTTPException(404, "That site is not on your list")
 
     @app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
     async def admin_page(request: Request) -> Response:
@@ -277,5 +355,6 @@ def _page(request: Request, template: str, context: dict[str, Any]) -> Response:
 
 
 def _site(row: asyncpg.Record) -> dict[str, Any]:
-    hidden = ("seq", "streak_started_at")
-    return {k: v for k, v in row.items() if k not in hidden}
+    hidden = ("seq", "streak_started_at", "owner", "expires_at")
+    shown = {k: v for k, v in row.items() if k not in hidden}
+    return shown | {"visitor": row["owner"] is not None}

@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     repo_url: str = ""  # shown as a "Code" link on the status page
     demo: bool = False  # let visitors break a demo site; needs a single web process
     demo_interval_seconds: int = 3
+    visitor_sites: bool = False  # let anyone watch a few sites from the home page
+    naps: bool = False  # the host stops the app when nobody visits; the home page says so
+    render_external_hostname: str = ""  # set by Render: our own address
 
     # Worker
     concurrency: int = 100

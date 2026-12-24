@@ -17,6 +17,9 @@ the "Code" link on the page.
 
 Keep the connection string and the token out of the repository.
 
+Pushing to `main` updates the live site by itself. New settings in `render.yaml` are picked up
+when Render syncs the blueprint.
+
 ## What free means here
 
 - **It sleeps.** Render stops a free service after 15 minutes without visitors. The next

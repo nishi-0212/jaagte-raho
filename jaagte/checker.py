@@ -16,8 +16,12 @@ class Result:
     error: str | None = None
 
 
-def make_client(concurrency: int) -> httpx.AsyncClient:
+def make_client(
+    concurrency: int, transport: httpx.AsyncBaseTransport | None = None
+) -> httpx.AsyncClient:
     return httpx.AsyncClient(
+        transport=transport,
+        trust_env=transport is None,  # a proxy would go around a guarded transport
         # The whole check has one deadline (below), so httpx's per-read timeouts are off.
         timeout=None,
         follow_redirects=True,

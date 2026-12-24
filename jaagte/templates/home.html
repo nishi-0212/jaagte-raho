@@ -1,0 +1,78 @@
+{% from "_site.html" import site_row %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A night watchman for websites. It ignores small blips and speaks up when a site is really down.">
+<title>Jaagte raho, a night watchman for websites</title>
+<link rel="stylesheet" href="/static/style.css">
+<style nonce="{{ nonce }}">
+.hero { padding-bottom: 72px; } .hero .lead { max-width: 480px; margin-inline: auto; } .hero .small { font-size: 1rem; margin-top: 20px; }
+.browse { display: inline-block; margin-top: 32px; }
+#mine:not(:empty) { padding-bottom: 72px; } #mine h2 { margin-bottom: 20px; }
+.part { padding: 72px 0; } .part > h2 { font-size: 2rem; }
+.steps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 40px; }
+.steps li { display: grid; grid-template-columns: 180px 1fr; gap: 24px; } .steps h3 { margin: 0; font-size: 1.375rem; font-weight: 500; line-height: 1.3; }
+.name p { margin-top: 20px; max-width: 540px; }
+.try { text-align: center; padding: 72px 0; } .try p { margin: 12px auto 0; max-width: 460px; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+#story { list-style: none; margin: 0 auto; padding: 0; max-width: 440px; text-align: left; } #story:not(:empty) { margin-top: 40px; }
+#story li { display: flex; align-items: baseline; gap: 14px; padding: 7px 0; animation: tell .4s ease backwards; } @keyframes tell { from { opacity: 0; translate: 0 8px; } }
+#story li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #a9abb3; }
+#story .t-good::before { background: var(--good); } #story .t-bad::before { background: var(--bad); } #story .t-alert { font-weight: 600; } #story .t-alert::before { background: var(--glow); }
+@media (max-width: 520px) { .steps li { grid-template-columns: 1fr; gap: 6px; } .part, .try { padding: 48px 0; } }
+</style>
+</head>
+<body data-mood="{{ mood }}">
+{% include "_nav.html" %}
+<main>
+  {% include "_lantern.html" %}
+  <div class="hero">
+    <h1>A night watchman for websites.</h1>
+    <p class="soft lead">It keeps checking that a site is up. It ignores small blips, and speaks up when something is really wrong.</p>
+    {% if visitor_sites %}
+    <form id="add">
+      <div class="big"><label class="sr" for="address">Website address</label><input id="address" inputmode="url" placeholder="wikipedia.org" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" required><button class="pill">Watch</button></div>
+      <p class="problem" role="alert"></p>
+    </form>
+    <p class="soft small">No sign-up. Only you can see your list.</p>
+    {% else %}<a class="browse" href="/status">See the sites it is watching</a>{% endif %}
+  </div>
+  {% if visitor_sites %}
+  <div id="mine" data-live>{% if sites %}
+    <h2>Your sites</h2>
+    {% for site in sites %}{{ site_row(site, incidents, mine=True) }}{% endfor %}
+    <p class="soft small note">Up to {{ limit }} sites, checked every {{ every_minutes }} minutes. If one goes down, it shows here. Kept until {{ keep_days }} days after your last visit.{% if naps %} This free demo naps when nobody is here, and carries on when someone returns.{% endif %}</p>
+  {% endif %}</div>
+  {% endif %}
+
+  <section class="part">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><h3>It knocks</h3><p class="soft">It opens the site like a visitor would, again and again, and notes whether it answered in time.</p></li>
+      <li><h3>It makes sure</h3><p class="soft">One failed knock can be a hiccup. Three in a row is an outage.</p></li>
+      <li><h3>It speaks up once</h3><p class="soft">One alert when a site goes down, and one when it is back. Nothing in between.</p></li>
+    </ol>
+  </section>
+
+  {% if demo %}
+  <section class="try" aria-labelledby="try-title">
+    <h2 id="try-title">Try it. Break something.</h2>
+    <p class="soft">The demo site fails when you say so. See how the watchman tells a blip from a real outage.</p>
+    <div class="choices"><button class="pill" data-run="blip">Cause a blip</button><button class="pill" data-run="outage">Cause an outage</button></div>
+    <ol id="story" aria-live="polite"></ol>
+  </section>
+  {% endif %}
+
+  <section class="part name">
+    <h2 lang="hi">जागते रहो</h2>
+    <p class="soft">Jaagte raho means “stay awake”. It is the call of the night watchman, walking the lanes so that everyone else can sleep.</p>
+    <a class="browse" href="/status">See the sites it is watching</a>
+  </section>
+</main>
+{% include "_foot.html" %}
+<script nonce="{{ nonce }}" src="/static/live.js"></script>
+<script nonce="{{ nonce }}" src="/static/home.js"></script>
+</body>
+</html>

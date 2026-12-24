@@ -15,6 +15,7 @@ services:
     environment:
       <<: *env
       ADMIN_TOKEN: ${ADMIN_TOKEN:?copy .env.example to .env and fill it in}
+      VISITOR_SITES: ${VISITOR_SITES:-false}
     # Only this machine can reach it directly. The "https" profile puts Caddy in front.
     ports: ["127.0.0.1:${PORT:-8000}:8000"]
     healthcheck:

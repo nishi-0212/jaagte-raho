@@ -97,7 +97,7 @@ async def test_delete(api, pool, add_site):
 
 async def test_public_page_is_escaped_and_hides_query_strings(api):
     await api.post("/api/sites", json=SITE | {"name": "<script>x</script>"})
-    page = (await api.get("/", headers={"Authorization": ""})).text
+    page = (await api.get("/status", headers={"Authorization": ""})).text
     assert "&lt;script&gt;" in page and "<script>" not in page
     assert "https://demo.example.com/health" in page and "hush" not in page
     assert "hush" not in (await api.get("/api/status")).text
@@ -129,9 +129,9 @@ async def test_page_admits_when_checks_have_stopped(api, pool, add_site):
     site_id = await add_site()
     site = await load_site(pool, site_id)
     await record(pool, site_id, site["seq"], Result(True, 5, 200), [])
-    assert "All is well" in (await api.get("/")).text
+    assert "All is well" in (await api.get("/status")).text
     await pool.execute("UPDATE sites SET last_checked_at = now() - interval '1 hour'")
-    page = (await api.get("/")).text
+    page = (await api.get("/status")).text
     assert "Not checked recently" in page and "All is well" not in page
 
 
@@ -148,7 +148,7 @@ async def test_page_admits_when_checks_have_stopped(api, pool, add_site):
 async def test_the_page_says_one_clear_thing(api, pool, add_site, histories, headline):
     for history in histories:
         await play(pool, await add_site(), history, [])
-    assert f"<h1>{headline}</h1>" in (await api.get("/")).text
+    assert f"<h1>{headline}</h1>" in (await api.get("/status")).text
 
 
 async def test_health(api, queue):
@@ -167,7 +167,8 @@ async def test_admin_page_is_an_empty_locked_down_shell(api, add_site):
     nonce = policy.split("'nonce-")[1].split("'")[0]
     assert f'<script nonce="{nonce}">' in response.text
     assert "unsafe-inline" not in policy and "frame-ancestors 'none'" in policy
-    assert (await api.get("/static/style.css")).status_code == 200
+    for name in ("style.css", "live.js", "home.js"):
+        assert (await api.get(f"/static/{name}")).status_code == 200
     again = await api.get("/admin")
     assert again.headers["Content-Security-Policy"] != policy
 

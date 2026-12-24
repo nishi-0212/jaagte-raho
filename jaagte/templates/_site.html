@@ -1,0 +1,31 @@
+{% macro pct(value) %}{% if value is none %}–{% elif value == 100 %}100%{% else %}{{ "%.2f"|format(value) }}%{% endif %}{% endmacro %}
+{% macro level(day) %}{% if day.uptime is none %}none{% elif day.uptime == 100 %}good{% elif day.uptime >= 95 %}some{% else %}bad{% endif %}{% endmacro %}
+{% set says = {"up": "Up", "down": "Down", "unknown": "Taking a first look", "stale": "Not checked recently"} %}
+{% macro site_row(site, incidents, mine=False) %}
+    <details class="site {{ site.status }}" data-id="{{ site.id }}">
+      <summary class="line">
+        <span class="dot"></span>
+        <span class="who"><span class="name">{{ site.name }}</span>
+          <span class="soft small">{{ says[site.status] }}{% if site.status == "down" and site.problem %} ({{ site.problem }}){% elif site.status == "unknown" and site.problem %}. No luck yet ({{ site.problem }}), looking again shortly{% endif %}{% if site.last_checked_at and site.status in ("up", "down") %}<span data-checked="{{ site.last_checked_at.isoformat() }}"></span>{% endif %}</span></span>
+        <span class="score">{% if site.status != "unknown" %}{{ pct(site.uptime["30d"]) }}{% endif %}</span>
+        <span class="chevron"></span>
+      </summary>
+      <div class="more">
+        {% set intro = "Each bar is one day. " ~ pct(site.uptime["7d"]) ~ " of checks passed in the last 7 days, " ~ pct(site.uptime["30d"]) ~ " in the last 30." %}
+        <div class="days" role="slider" tabindex="0" aria-label="Pick a day" aria-valuemin="1" aria-valuemax="30" aria-valuenow="30" aria-valuetext="{{ intro }}">
+          {%- for day in site.days %}<span class="day {{ level(day) }}" data-text="{{ day.day.strftime("%d %B") }}: {% if not day.total %}not checked{% elif day.good == day.total %}every check passed{% else %}{{ pct(day.uptime) }}, {{ day.total - day.good }} of {{ day.total }} checks failed{% endif %}"></span>{% endfor -%}
+        </div>
+        <p class="readout soft" data-intro="{{ intro }}">{{ intro }}</p>
+        {% set outages = incidents|selectattr("site_id", "equalto", site.id)|list %}
+        {% if outages %}
+        <ul class="outages">
+          {% for i in outages[:5] %}<li>{{ i.started_at.strftime("%d %B, %H:%M") }} UTC, {% if i.ended_at %}down for {{ i.lasted|duration }}{% else %}down for {{ i.lasted|duration }} so far{% endif %} <span class="soft">({{ i.cause }})</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if site.problem in ("HTTP 401", "HTTP 403", "HTTP 429") %}<p class="soft refused">This site may be fine and simply turn away automated visitors like this one.</p>{% endif %}
+        {% if site.url %}<a class="visit" href="{{ site.url }}" rel="noopener">Visit site</a>{% endif %}
+        {% if mine %}<button class="plain stop" data-stop="{{ site.id }}">Stop watching</button>{% endif %}
+      </div>
+    </details>
+{% endmacro %}

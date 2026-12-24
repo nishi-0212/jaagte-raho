@@ -15,6 +15,10 @@ services:
         generateValue: true
       - key: DEMO
         value: "true"
+      - key: VISITOR_SITES
+        value: "true"
+      - key: NAPS
+        value: "true"
       - key: REPO_URL
         value: https://github.com/nishi-0212/jaagte-raho
       - key: KEEP_CHECKS_DAYS

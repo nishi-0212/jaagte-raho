@@ -20,7 +20,8 @@ def _public_url(url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
-async def status_summary(pool: asyncpg.Pool) -> dict[str, Any]:
+async def status_summary(pool: asyncpg.Pool, owner: str | None = None) -> dict[str, Any]:
+    """The public sites, or with `owner` that visitor's own sites."""
     async with (
         pool.acquire() as conn,
         conn.transaction(isolation="repeatable_read", readonly=True),
@@ -29,22 +30,30 @@ async def status_summary(pool: asyncpg.Pool) -> dict[str, Any]:
         today: date = await conn.fetchval("SELECT (now() AT TIME ZONE 'UTC')::date")
         first_day = today - timedelta(days=max(WINDOWS) - 1)
         sites = await conn.fetch(
-            "SELECT id, name, url, status, last_checked_at, is_demo, "
+            "SELECT id, name, url, status, last_checked_at, is_demo, streak, "
+            "(SELECT error FROM checks c WHERE c.site_id = sites.id "
+            "ORDER BY checked_at DESC LIMIT 1) AS last_error, "
             # Several checks overdue means we do not know, and the page should say so.
             "coalesce(last_checked_at, created_at) < now() - make_interval(secs => "
             "3 * interval_seconds + timeout_seconds + 60) AS overdue "
-            "FROM sites WHERE enabled ORDER BY name, id"
+            "FROM sites WHERE enabled AND owner IS NOT DISTINCT FROM $1 ORDER BY name, id",
+            owner,
         )
         stats = await conn.fetch(
-            "SELECT site_id, day, good, total FROM daily_stats WHERE day >= $1", first_day
+            "SELECT site_id, day, good, total FROM daily_stats "
+            "WHERE day >= $1 AND site_id = ANY($2::bigint[])",
+            first_day,
+            [s["id"] for s in sites],
         )
         incidents = await conn.fetch(
             "SELECT s.id AS site_id, s.name AS site, i.started_at, i.ended_at, "
             "i.end_reason, i.cause, "
             "coalesce(i.ended_at, now()) - i.started_at AS lasted "
             "FROM incidents i JOIN sites s ON s.id = i.site_id "
-            "WHERE s.enabled AND coalesce(i.ended_at, now()) > now() - interval '30 days' "
-            "ORDER BY i.started_at DESC LIMIT 200"
+            "WHERE s.id = ANY($1::bigint[]) "
+            "AND coalesce(i.ended_at, now()) > now() - interval '30 days' "
+            "ORDER BY i.started_at DESC LIMIT 200",
+            [s["id"] for s in sites],
         )
 
     by_site: dict[int, dict[date, tuple[int, int]]] = {}
@@ -73,6 +82,7 @@ async def status_summary(pool: asyncpg.Pool) -> dict[str, Any]:
                 "is_demo": site["is_demo"],
                 "status": "stale" if site["overdue"] else site["status"],
                 "last_checked_at": site["last_checked_at"],
+                "problem": site["last_error"],
                 "uptime": {
                     f"{n}d": uptime_percent(
                         sum(d["good"] for d in days[-n:]), sum(d["total"] for d in days[-n:])

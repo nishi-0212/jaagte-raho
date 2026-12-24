@@ -55,3 +55,68 @@ button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 520px) { .hero { padding-bottom: 56px; } .line { gap: 14px; padding: 24px 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::details-content { animation: none !important; transition: none !important; } }
+
+/* A site that opens to show its history. */
+summary { list-style: none; cursor: pointer; } summary::-webkit-details-marker { display: none; }
+summary .name { transition: translate .25s; } summary:hover .name { translate: 6px 0; }
+.score { text-align: right; font-size: 1.375rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chevron { flex: none; width: 10px; height: 10px; border: solid var(--edge); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -3px; transition: rotate .25s, translate .25s; }
+[open] > summary .chevron { rotate: -135deg; translate: 0 3px; }
+.site::details-content { height: 0; overflow: clip; transition: height .35s ease, content-visibility .35s allow-discrete; } .site[open]::details-content { height: auto; }
+.more { padding: 12px 0 56px 32px; }
+.days { display: flex; height: 72px; margin: 0 -3px; touch-action: pan-y; cursor: crosshair; }
+.day { flex: 1; display: flex; align-items: flex-end; padding: 0 3px; }
+.day::after { content: ""; width: 100%; border-radius: 4px; transition: opacity .15s; }
+.good::after { height: 100%; background: var(--good); } .some::after { height: 65%; background: var(--warn); }
+.bad::after { height: 35%; background: var(--bad); } .none::after { height: 4px; background: var(--none); }
+.days.picking .day:not(.picked)::after { opacity: .3; }
+.opened .day::after { transform-origin: bottom; animation: grow .45s cubic-bezier(.2, .8, .3, 1) backwards; }
+.opened .day:nth-child(1)::after { animation-delay: 0ms; }
+.opened .day:nth-child(2)::after { animation-delay: 12ms; }
+.opened .day:nth-child(3)::after { animation-delay: 24ms; }
+.opened .day:nth-child(4)::after { animation-delay: 36ms; }
+.opened .day:nth-child(5)::after { animation-delay: 48ms; }
+.opened .day:nth-child(6)::after { animation-delay: 60ms; }
+.opened .day:nth-child(7)::after { animation-delay: 72ms; }
+.opened .day:nth-child(8)::after { animation-delay: 84ms; }
+.opened .day:nth-child(9)::after { animation-delay: 96ms; }
+.opened .day:nth-child(10)::after { animation-delay: 108ms; }
+.opened .day:nth-child(11)::after { animation-delay: 120ms; }
+.opened .day:nth-child(12)::after { animation-delay: 132ms; }
+.opened .day:nth-child(13)::after { animation-delay: 144ms; }
+.opened .day:nth-child(14)::after { animation-delay: 156ms; }
+.opened .day:nth-child(15)::after { animation-delay: 168ms; }
+.opened .day:nth-child(16)::after { animation-delay: 180ms; }
+.opened .day:nth-child(17)::after { animation-delay: 192ms; }
+.opened .day:nth-child(18)::after { animation-delay: 204ms; }
+.opened .day:nth-child(19)::after { animation-delay: 216ms; }
+.opened .day:nth-child(20)::after { animation-delay: 228ms; }
+.opened .day:nth-child(21)::after { animation-delay: 240ms; }
+.opened .day:nth-child(22)::after { animation-delay: 252ms; }
+.opened .day:nth-child(23)::after { animation-delay: 264ms; }
+.opened .day:nth-child(24)::after { animation-delay: 276ms; }
+.opened .day:nth-child(25)::after { animation-delay: 288ms; }
+.opened .day:nth-child(26)::after { animation-delay: 300ms; }
+.opened .day:nth-child(27)::after { animation-delay: 312ms; }
+.opened .day:nth-child(28)::after { animation-delay: 324ms; }
+.opened .day:nth-child(29)::after { animation-delay: 336ms; }
+.opened .day:nth-child(30)::after { animation-delay: 348ms; }
+@keyframes grow { from { scale: 1 0; } }
+.readout { margin-top: 16px; min-height: 1.5em; }
+.outages { list-style: none; margin: 32px 0 0; padding: 0; } .outages li { margin-top: 8px; }
+.note { margin-top: 32px; }
+.visit { display: inline-block; margin-top: 32px; }
+.refused { margin-top: 24px; } .stop { margin: 24px 0 0 24px; }
+@media (max-width: 520px) { .more { padding-left: 0; } .days { margin: 0 -1px; } .day { padding: 0 1px; } }
+
+/* Top bar. The lantern hangs between its two ends. */
+nav { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; justify-content: space-between; gap: 24px; max-width: 1080px; margin: 0 auto; padding: 24px; }
+nav a { text-decoration: none; } nav a:hover, nav [aria-current] { text-decoration: underline; } nav .brand { font-weight: 600; }
+.links { display: flex; gap: 24px; }
+.lost { position: fixed; z-index: 2; bottom: 24px; left: 50%; translate: -50%; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; padding: 12px 24px; border-radius: 24px; font-size: 1rem; }
+
+/* One big rounded field with its button inside. */
+.big { display: flex; gap: 8px; margin: 40px auto 0; padding: 8px; max-width: 560px; border: 1px solid var(--edge); border-radius: 99px; background: #fff; transition: box-shadow .2s, border-color .2s; }
+.big:focus-within { border-color: var(--ink); box-shadow: 0 0 0 6px rgb(255 185 56 / .3); }
+.big input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 8px 8px 8px 24px; } input::placeholder { color: #767981; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

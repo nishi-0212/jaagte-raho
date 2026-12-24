@@ -13,7 +13,8 @@ log = logging.getLogger("jaagte.store")
 
 async def load_site(pool: asyncpg.Pool, site_id: int) -> asyncpg.Record | None:
     return await pool.fetchrow(
-        "SELECT id, url, interval_seconds, timeout_seconds, seq FROM sites "
+        "SELECT id, url, interval_seconds, timeout_seconds, seq, "
+        "owner IS NOT NULL AS visitor FROM sites "
         "WHERE id = $1 AND enabled",
         site_id,
     )
@@ -76,10 +77,21 @@ async def record(
             int(result.ok),
         )
         if event:
+            # Visitors read about their sites on the page. The owner is not woken for them.
+            channels = [] if site["owner"] else channels
             await _open_or_close_incident(conn, site, event, streak_began, result, channels)
     if event:
         log.info("site %s: %s", site_id, event.name)
     return True
+
+
+async def next_check_in(pool: asyncpg.Pool, site_id: int) -> int | None:
+    """Usually the interval. While in doubt, no more than a minute, to be sure sooner."""
+    return await pool.fetchval(
+        "SELECT CASE WHEN streak > 0 THEN least(interval_seconds, 60) ELSE interval_seconds END "
+        "FROM sites WHERE id = $1",
+        site_id,
+    )
 
 
 async def _open_or_close_incident(
@@ -123,6 +135,10 @@ async def _open_or_close_incident(
         "VALUES ($1, $2, $3, $4, $5)",
         [(incident_id, event.value, channel, subject, body) for channel in channels],
     )
+
+
+async def forget_expired(pool: asyncpg.Pool) -> None:
+    await pool.execute("DELETE FROM sites WHERE expires_at < now()")
 
 
 async def prune_checks(pool: asyncpg.Pool, keep_days: int) -> None:

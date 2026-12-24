@@ -8,10 +8,6 @@
 <link rel="stylesheet" href="/static/style.css">
 <style nonce="{{ nonce }}">
 .ask { padding: 112px 0 88px; text-align: center; }
-.big { display: flex; gap: 8px; margin: 40px auto 0; padding: 8px; max-width: 560px; border: 1px solid var(--edge); border-radius: 99px; transition: box-shadow .2s, border-color .2s; }
-.big:focus-within { border-color: var(--ink); box-shadow: 0 0 0 6px rgb(255 185 56 / .3); }
-.big input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 8px 8px 8px 24px; } input::placeholder { color: #767981; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #sign-in .ask { padding-top: 24px; }
 .site { animation: arrive .4s ease backwards; } @keyframes arrive { from { opacity: 0; translate: 0 12px; } }
 .paused .name { color: var(--soft); } .watch { position: relative; width: 52px; height: 32px; flex: none; border-radius: 99px; background: #85888f; transition: background .25s; }
@@ -48,10 +44,11 @@ dialog details { margin-top: 32px; } dialog summary { cursor: pointer; }
     </form>
     <p id="problem" class="problem" role="alert"></p>
     <div id="sites"></div>
+    <details id="guests" class="alerts" hidden><summary class="soft"></summary><div></div></details>
     <details id="alerts" class="alerts"><summary></summary><ul></ul></details>
   </section>
 </main>
-<footer><a href="/">Status page</a><button id="sign-out" class="plain" hidden>Sign out</button></footer>
+<footer><a href="/">Home</a><button id="sign-out" class="plain" hidden>Sign out</button></footer>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form>
@@ -173,10 +170,13 @@ async function refresh() {
     const ids = new Set(sites.map(s => s.id));
     for (const [id, row] of rows) if (!ids.has(id)) { row.node.remove(); rows.delete(id); }
     for (const site of sites) { // newest ends up first
-      if (!rows.has(site.id)) { rows.set(site.id, newRow()); $("#sites").prepend(rows.get(site.id).node); }
+      if (!rows.has(site.id)) { rows.set(site.id, newRow()); $(site.visitor ? "#guests div" : "#sites").prepend(rows.get(site.id).node); }
       rows.get(site.id).site = site;
       draw(rows.get(site.id));
     }
+    const guests = sites.filter(s => s.visitor).length;
+    $("#guests").hidden = !guests;
+    $("#guests summary").textContent = `Added by visitors (${guests})`;
     drawAlerts(alerts);
   } catch (error) {
     if (error instanceof SignedOut || mine !== newest || !token) return;
@@ -191,6 +191,7 @@ function signOut(message = "") {
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   rows.clear();
   $("#sites").replaceChildren();
+  $("#guests div").replaceChildren();
   drawAlerts([]);
   $("#signed-in").hidden = $("#sign-out").hidden = true;
   $("#sign-in").hidden = false;

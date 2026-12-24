@@ -89,5 +89,5 @@ async def test_a_visitor_can_break_the_demo_site(pool, solo):
         "Alert raised: BACK UP: Demo site",
     ]
     assert await pool.fetchval("SELECT status FROM sites") == "up"  # it mended itself
-    assert "127.0.0.1" not in (await solo.get("/")).text
+    assert "127.0.0.1" not in (await solo.get("/status")).text
     assert (await solo.post("/demo/anything")).status_code == 422

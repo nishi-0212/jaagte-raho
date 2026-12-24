@@ -24,11 +24,14 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 - runs two workers side by side [without sending the same alert twice](docs/no-duplicate-alerts.md)
 - shows a live **public status page** with uptime for the last 7 and 30 days
 - has an **admin screen** to add, edit, switch off and delete sites
+- lets anyone **watch their own sites from the home page**, with no sign-up and a list only they can see
 - lets visitors **break a demo site** and watch how the watchman reacts
 
 ---
 
 ## 📸 Screenshots
+
+![Home page](docs/home.png)
 
 ![Status page](docs/status-page.png)
 
@@ -58,6 +61,14 @@ Postgres holds the truth and Redis can be lost: the schedule is rebuilt within 3
 and the rare crash that can still repeat an alert, is in
 [How two workers avoid sending the same alert twice](docs/no-duplicate-alerts.md).
 
+### Letting strangers add sites safely
+
+- Every connection for a visitor's site is checked **at the moment of connecting**: only public addresses on
+  ports 80 and 443, so redirects and names that change later cannot reach a private network
+- A visitor is a random cookie, and the database stores only its hash
+- 5 sites each, 200 in total, a limit on adds per hour, and lists are deleted 7 days after the last visit
+- A visitor's outage shows on their page and never alerts the owner
+
 ---
 
 ## 📁 Project Structure
@@ -71,11 +82,13 @@ jaagte/
   alerts.py            sends waiting alerts, with retries
   worker.py            runs the loops and shuts down cleanly
   api.py, status.py    admin API and public page
+  visitors.py          lets anyone watch a few sites, with limits
+  guard.py             keeps those sites away from private networks
   demo.py              lets visitors break a demo site and tells what happened
   fakesite.py          the website that fails on purpose
   solo.py              web pages and two workers in one process, for free hosting
   migrations/          SQL, applied at startup
-  templates/, static/  the two pages (no build step)
+  templates/, static/  the pages (no build step)
 tests/                 test suite, run against real Postgres and Redis
 docs/                  design notes and free hosting steps
 ```
@@ -92,7 +105,8 @@ cp .env.example .env                 # Windows: copy .env.example .env
 docker compose up --build -d
 ```
 
-- Status page: http://localhost:8000
+- Home page: http://localhost:8000
+- Status page: http://localhost:8000/status
 - Admin screen: http://localhost:8000/admin (sign in with your admin token)
 
 ### Watch it catch an outage
@@ -137,6 +151,8 @@ Interactive docs are at `/docs`. Routes marked 🔒 need `Authorization: Bearer 
 | `ADMIN_TOKEN` | — | Signs you in to the admin screen, at least 16 characters (required) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | — | Alerts by Telegram (optional) |
 | `SMTP_HOST`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO` | — | Alerts by email (optional); see `.env.example` for the rest |
+| `VISITOR_SITES` | `false` | Let anyone watch a few sites from the home page |
+| `DEMO` | `false` | Show the "Break something" section. Only with `python -m jaagte.solo`, as on Render |
 | `DOMAIN` | — | Your domain, for the `https` profile |
 
 ---
@@ -156,6 +172,7 @@ The tests cover:
 - 20 workers recording the same failure at once, which counts once
 - two real worker processes and a website that fails on purpose: one alert each way
 - a worker killed and Redis wiped in the middle of an outage
+- visitor lists staying private, and private network addresses being refused
 - the admin API, the public page and the visitor demo
 
 ---
@@ -177,6 +194,7 @@ connection string as `DATABASE_URL` when asked. Full steps and limits: [docs/fre
 - It watches from one place. If its own network fails, every site looks down.
 - On free hosting it sleeps when nobody visits, and checks nothing while asleep.
 - Uptime is the share of checks that passed, so a blip lowers it slightly even though it raises no alert.
+- Some sites turn away automated visitors, which looks the same as being down.
 - Whoever holds the admin token can make the workers request any address they can reach. Do not share it.
 
 ---
