@@ -5,11 +5,14 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-FF4438?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![Live](https://img.shields.io/badge/Live-Render-46E3B7?logo=render&logoColor=white)](https://jaagte-raho-ml4r.onrender.com/)
 
 A night watchman for websites. It checks a list of sites on a schedule, keeps a history, and tells a
 **small blip** from a **real outage**. It only raises an alert for the second.
 
 *जागते रहो ("stay awake") is the night watchman's call.*
+
+👉  **[Try the Live App](https://jaagte-raho-ml4r.onrender.com/)** (free hosting: the first visit can take about a minute to wake it)
 
 ---
 
