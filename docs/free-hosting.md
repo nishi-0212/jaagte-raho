@@ -11,7 +11,9 @@ and choose the **Free** plan if asked.
    When it asks for `DATABASE_URL`, paste the string from Neon.
 4. When it is live, open the service's **Environment** page to see the `ADMIN_TOKEN` Render
    made for you. Use it to sign in at `/admin` and add your own sites.
-5. Optional: set `REPO_URL` to your GitHub address to show a "Code" link on the page.
+
+If you copied this project, change `REPO_URL` in `render.yaml` to your own repository. It is
+the "Code" link on the page.
 
 Keep the connection string and the token out of the repository.
 
