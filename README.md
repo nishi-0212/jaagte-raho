@@ -1,6 +1,5 @@
 # 🏮 Jaagte Raho
 
-[![Tests](https://github.com/nishi-0212/jaagte-raho/actions/workflows/test.yml/badge.svg)](https://github.com/nishi-0212/jaagte-raho/actions/workflows/test.yml)
 ![Python](https://img.shields.io/badge/Python-blue?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
