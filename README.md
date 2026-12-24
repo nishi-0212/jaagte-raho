@@ -25,7 +25,7 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 - keeps **30 days of history**, with uptime for the last 7 and 30 days
 - has an **admin screen** to add, edit, switch off and delete sites
 - lets anyone **watch their own sites from the home page**, with no sign-up and a list only they can see
-- draws every site as **a house on a lane** that the watchman walks, acted out from the real checks
+- draws every site as **a house on a lane**, walked at night by Jaggu and Raghu, who stand for the two workers. By day they sleep and Moti the dog takes over
 - explains itself on **How it works**, with two small experiments, and in **Night shift**, a small game that teaches the same rule
 - has a night and a day theme, and optional sound
 - lets visitors **break a demo site** and watch how the watchman reacts

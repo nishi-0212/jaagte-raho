@@ -35,14 +35,14 @@ function knock(ok) {
 document.querySelectorAll("[data-answer]").forEach(b => b.addEventListener("click", () => knock(b.dataset.answer === "ok")));
 
 const race = document.getElementById("race"), result = document.getElementById("result"), go = document.getElementById("go");
-const ram = document.getElementById("ram"), shyam = document.getElementById("shyam");
+const jaggu = document.getElementById("jaggu"), raghu = document.getElementById("raghu");
 let races = 0;
 const middle = () => race.clientWidth / 2;
 function line() {
   at(guard, middle() - 145);
-  at(ram, 6);
-  at(shyam, race.clientWidth - 106);
-  shyam.classList.add("left");
+  at(jaggu, 6);
+  at(raghu, race.clientWidth - 106);
+  raghu.classList.add("left");
 }
 async function run(man, x, ms) {
   man.classList.add("walking", "hurry");
@@ -58,21 +58,21 @@ go.addEventListener("click", async () => {
   await wait(50);
   result.textContent = "Off they go.";
   const slow = 1500 + Math.random() * 300, fast = slow - 350 - Math.random() * 350, first = Math.random() < .5;
-  const winner = first ? ram : shyam, loser = first ? shyam : ram;
-  const spot = man => man === ram ? middle() - 145 : middle() + 50;
+  const winner = first ? jaggu : raghu, loser = first ? raghu : jaggu;
+  const spot = man => man === jaggu ? middle() - 145 : middle() + 50;
   const late = run(loser, spot(loser), slow);
   await run(winner, spot(winner), fast);
   races++;
-  race.append(Object.assign(document.createElement("div"), { className: "claim", textContent: `Claimed by watchman ${first ? "one" : "two"}` }));
+  race.append(Object.assign(document.createElement("div"), { className: "claim", textContent: `Claimed by ${first ? "Jaggu" : "Raghu"}` }));
   again(winner, "call");
   sound("call");
-  result.textContent = `Watchman ${first ? "one" : "two"} got there first, and calls out.`;
+  result.textContent = `${first ? "Jaggu" : "Raghu"} got there first, and calls out.`;
   await late;
   await wait(900);
-  result.textContent = "The other sees the claim, and goes back without a word.";
-  loser.classList.toggle("left", loser === ram);
-  await run(loser, loser === ram ? 6 : race.clientWidth - 106, 1600);
-  loser.classList.toggle("left", loser === shyam);
+  result.textContent = `${first ? "Raghu" : "Jaggu"} sees the claim, and goes back without a word.`;
+  loser.classList.toggle("left", loser === jaggu);
+  await run(loser, loser === jaggu ? 6 : race.clientWidth - 106, 1600);
+  loser.classList.toggle("left", loser === raghu);
   result.textContent = `${races} ${races === 1 ? "outage" : "outages"}, ${races} ${races === 1 ? "call" : "calls"}. Never two for one.`;
   go.textContent = "Race again";
   go.disabled = false;

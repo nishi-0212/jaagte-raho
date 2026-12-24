@@ -26,7 +26,7 @@
 
   <section class="act rise">
     <h2>Blip or outage?</h2>
-    <p class="soft">You decide what happens when he knocks. Three misses in a row make an outage. Two good answers in a row end it.</p>
+    <p class="soft">You decide what happens when Jaggu knocks. Three misses in a row make an outage. Two good answers in a row end it.</p>
     <div class="stage" id="door"><div class="lot house c0" data-status="up"></div><div class="man">{{ man(1) }}</div></div>
     <div id="beats" aria-hidden="true"></div>
     <p class="words" id="verdict" aria-live="polite">The light is on. All is well.</p>
@@ -35,8 +35,8 @@
 
   <section class="act rise">
     <h2>Two watchmen, one call</h2>
-    <p class="soft">Two watchmen work the same lane, so one can fall ill. But if both shouted, you would get every alert twice. So they race to claim it.</p>
-    <div class="stage" id="race"><div class="lot house c4" data-status="down"></div><div class="man" id="ram">{{ man(2) }}</div><div class="man" id="shyam">{{ man(3) }}</div></div>
+    <p class="soft">Jaggu and Raghu work the same lane, so one can fall ill. But if both shouted, you would get every alert twice. So they race to claim it.</p>
+    <div class="stage" id="race"><div class="lot house c4" data-status="down"></div><div class="man jaggu" id="jaggu">{{ man(2, "Jaggu") }}</div><div class="man raghu" id="raghu">{{ man(3, "Raghu") }}</div></div>
     <p class="words" id="result" aria-live="polite">Both have seen the dark window.</p>
     <div class="choices"><button class="pill" id="go">Let them race</button></div>
     <p class="soft small">This is a drawing. In the app, the race is settled by a row lock in PostgreSQL, tested with two real workers.</p>

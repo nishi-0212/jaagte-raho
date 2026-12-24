@@ -57,6 +57,7 @@ const site = (() => {
     theme?.addEventListener("click", () => {
       root.dataset.theme = root.dataset.theme === "day" ? "night" : "day";
       keep.set("theme", root.dataset.theme);
+      document.dispatchEvent(new Event("theme"));
     });
     if (noise) {
       noise.ariaPressed = String(loud);

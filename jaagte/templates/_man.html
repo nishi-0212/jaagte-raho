@@ -1,5 +1,5 @@
-{% macro man(n=0) %}
-        <span class="shout" lang="hi">जागते रहो!</span>
+{% macro man(n=0, name="Jaggu") %}
+        <b class="tag">{{ name }}</b><span class="shout" lang="hi">जागते रहो!</span>
         <svg viewBox="0 0 100 152" aria-hidden="true"><defs><radialGradient id="shine{{ n }}" class="shine"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient></defs><g class="turn">
           <path class="leg a" d="M42 108v40h8"/><path class="leg b" d="M52 108v40h8"/>
           <g class="bob">
@@ -15,3 +15,22 @@
           <g class="waves"><path d="M8 146c-4-2-6-6-6-10M32 146c3-2 4-5 4-8"/></g>
         </g></svg>
 {% endmacro %}
+
+{% macro nap(name) %}
+        <b class="tag">{{ name }}</b><span class="shout" lang="hi">पाँच मिनट और…</span>
+        <svg viewBox="0 0 110 152" aria-hidden="true">
+          <path class="chair" d="M20 62l8 46v42M28 108h44M70 108v42M23 78h6"/>
+          <g class="sleeper">
+            <path class="leg" d="M44 106h28v42h8"/>
+            <g class="chest">
+              <path class="coat" d="M32 62c7-6 19-6 25 1l10 38c-2 9-30 11-36 5z"/>
+              <path class="cuff" d="M42 72l9 20 16-3"/><path class="sleeve" d="M42 72l9 20 16-3"/>
+              <g class="nod"><circle class="skin" cx="50" cy="44" r="14"/><path class="turban" d="M34 38c-2-16 10-22 20-20 12 2 16 10 12 18-10-4-22-3-32 2z"/><path d="M36 32c10-8 20-8 29-4"/><path class="face" d="M54 43c2 2 4 2 6 0M49 50c2 4 7 4 9 1 2 3 7 2 8-3"/></g>
+            </g>
+            <path class="zed" d="M78 40h9l-9 10h9"/><path class="zed late" d="M92 20h12l-12 13h12"/>
+          </g>
+          <g class="unlit"><path d="M92 124v5"/><path class="fill" d="M85 135h14l3-6H82z"/><path class="cold" d="M84 135h16v12H84z"/><path class="fill" d="M81 147h22v3H81z"/></g>
+        </svg>
+{% endmacro %}
+
+{% macro hound() %}<svg class="hound" viewBox="0 0 80 58" aria-hidden="true"><g class="turn"><g class="run"><path class="tail" d="M14 26C4 24 2 14 8 10"/><path class="paw a" d="M22 36v18"/><path class="paw b" d="M50 36v18"/><path class="paw b" d="M30 36v18"/><path class="paw a" d="M44 36v18"/><rect class="fur" x="12" y="20" width="44" height="21" rx="10"/><path class="fur" d="M50 24l2-14 8 5c10 0 16 6 16 12 0 5-6 7-14 7-8 0-12-4-12-10z"/><circle class="nose" cx="75" cy="25" r="2.5"/><circle class="nose" cx="63" cy="22" r="1.8"/></g></g></svg>{% endmacro %}

@@ -81,7 +81,7 @@ async function tale() {
         lane.attend("demo");
         if (!steps.length) {
           lane.light("demo", "down");
-          lane.say("The light is out. He is on his way to check.");
+          lane.say(`The light is out. ${lane.crew()} on the way to check.`);
         }
       }
       while (told < steps.length) await show(steps, told++);
@@ -89,7 +89,7 @@ async function tale() {
       if (!running) break;
       await lane.wait(400);
     }
-    if (alerts === 2) lane.say("He called out twice: once when it went down, once when it came back.");
+    if (alerts === 2) lane.say(lane.summary());
   } catch {
     lane.say("Lost touch with the server. Please try again.");
   } finally {

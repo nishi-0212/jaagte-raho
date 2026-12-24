@@ -1,4 +1,4 @@
-{% from "_man.html" import man %}
+{% from "_man.html" import man, nap, hound %}
 <div id="homes" data-live hidden>
     {% if demo %}<i data-key="demo" data-kind="house" data-name="Demo site" data-status="{{ "down" if mood == "down" else "up" }}"></i>{% endif %}
     {% for s in neighbours %}<i data-key="public-{{ s.id }}" data-kind="house" data-name="{{ s.name }}" data-status="{{ s.status }}" data-url="{{ s.url }}"></i>{% endfor %}
@@ -9,8 +9,10 @@
     <svg class="auto" viewBox="0 0 120 76" aria-hidden="true"><path class="beam" d="M112 46l110-18v46z"/><g class="cab"><path class="yellow" d="M12 30C14 10 26 6 50 6h26c10 0 16 8 22 26H12z"/><path class="glass" d="M74 12h4c6 0 10 8 14 20H74z"/><path class="green" d="M8 32h92c8 4 12 12 12 26H8z"/><path d="M36 32v26M66 32v26"/></g><circle class="tyre" cx="28" cy="62" r="12"/><circle class="tyre" cx="94" cy="62" r="12"/></svg>
     <div class="strip">
       <svg class="dog" viewBox="0 0 62 40" aria-hidden="true"><path class="body" d="M6 38C2 22 18 16 32 18c14 0 22 8 22 20z"/><path class="head" d="M38 38c-4-10 4-16 12-14l5-6 2 9c4 4 4 9 0 11z"/><path d="M47 31h4"/><path class="zz" d="M52 8h7l-7 8h7"/></svg>
-      <button class="man" type="button" aria-label="The watchman. Press to hear his call">
-        {{ man() }}
-      </button>
+      <button class="man nap jaggu" type="button" aria-label="Jaggu, asleep in his chair" hidden>{{ nap("Jaggu") }}</button>
+      <button class="man nap raghu" type="button" aria-label="Raghu, asleep in his chair" hidden>{{ nap("Raghu") }}</button>
+      <button class="man walker raghu" type="button" aria-label="Raghu, a watchman. Press to hear his call">{{ man(1, "Raghu") }}</button>
+      <button class="man walker jaggu" type="button" aria-label="Jaggu, a watchman. Press to hear his call">{{ man(0, "Jaggu") }}</button>
+      <button class="walker scout" type="button" aria-label="Moti the dog, on the day shift. Press to hear him bark" hidden><b class="tag">Moti</b><span class="shout" lang="hi">भौं! भौं!</span>{{ hound() }}</button>
     </div>
   </div>

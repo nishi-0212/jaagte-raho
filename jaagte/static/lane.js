@@ -1,13 +1,14 @@
 "use strict";
-// The lane: every website is a house, and the watchman walks past them all.
+// The lane: every website is a house. Jaggu and Raghu walk it by night, like the two real
+// workers, and only one of them calls out. By day they sleep, and Moti the dog takes over.
 // #homes holds the facts, drawn by the server. This file only draws and moves things.
 const lane = (() => {
   const LOT = 190, LEAST = 6;
   const view = document.getElementById("lane"), strip = view.querySelector(".strip");
-  const man = view.querySelector(".man"), dog = view.querySelector(".dog"), caption = document.getElementById("caption");
+  const dog = view.querySelector(".dog"), caption = document.getElementById("caption");
   const { still, wait, again, sound, burst } = site;
   const lots = new Map(); // key -> { node, at }
-  let turn = 0, width = 0, seen = true, expecting = null, first = true;
+  let width = 0, seen = true, expecting = null, first = true, busy = false;
 
   const TREE = '<path class="trunk" d="M60 150v-52M60 122l14-14"/><path class="leaf" d="M60 34c22 0 34 16 32 34 8 20-10 36-32 36S20 88 28 68c-2-18 10-34 32-34z"/>';
   const LAMP = '<path class="trunk" d="M46 150V44c0-14 24-14 28-2M38 150h16"/><path class="bulb" d="M64 44h20l5 16H59z"/>';
@@ -46,8 +47,8 @@ const lane = (() => {
     });
     width = wanted.length * LOT;
     strip.style.width = `${width}px`;
-    if (first) { place(LOT * .6); }
     first = false;
+    raghu.chair.style.left = `${width - 114}px`;
     if (expecting && lots.get(expecting)?.node.dataset.status !== "unknown") answered(expecting);
   }
   function light(key, status) {
@@ -58,68 +59,152 @@ const lane = (() => {
     node.setAttribute("aria-label", `${node.textContent}, ${says}`);
   }
 
-  // Walking. The view follows him when the lane is wider than the screen.
-  const here = () => parseFloat(getComputedStyle(man).translate) || 0;
-  function place(x, ms = 0) {
+  // Walking. Everyone has a place on the strip, and the view follows whoever has the lead
+  // when the lane is wider than the screen.
+  const isDay = () => document.documentElement.dataset.theme === "day";
+  const door = key => (lots.get(key)?.at ?? 0) - 50; // just left of the house, facing it
+  let star = null;
+
+  function look(x, ms = 0) {
     const room = view.clientWidth;
     const shift = width <= room ? (room - width) / 2 : Math.min(0, Math.max(room - width, room / 2 - x - 50));
-    for (const [node, to] of [[man, x], [strip, shift]]) {
-      node.style.transition = ms ? `translate ${ms}ms linear` : "none";
-      node.style.translate = `${to}px 0`;
+    strip.style.transition = ms ? `translate ${ms}ms linear` : "none";
+    strip.style.translate = `${shift}px 0`;
+  }
+  class Walker {
+    constructor(name, node, chair) {
+      Object.assign(this, { name, node, chair, turn: 0, resting: false, call: node.querySelector(".shout").textContent });
     }
-  }
-  async function walk(x, speed, mine) {
-    const from = here(), ms = still.matches ? 0 : Math.abs(x - from) / speed * 1000;
-    if (Math.abs(x - from) > 2) man.classList.toggle("left", x < from);
-    man.classList.toggle("walking", ms > 0);
-    man.classList.toggle("hurry", speed > 100);
-    place(x, ms);
-    await wait(ms);
-    if (mine !== turn) return false;
-    man.classList.remove("walking", "left");
-    return true;
-  }
-  const door = key => (lots.get(key)?.at ?? 0) - 50; // just left of the house, facing it
-
-  async function patrol(after = 0) {
-    const mine = ++turn;
-    await wait(after);
-    if (still.matches) return;
-    for (let forward = true; mine === turn;) {
-      const doors = [...lots].filter(([, { node }]) => !node.matches(".tree")).map(([key]) => door(key)).sort((a, b) => a - b);
-      if (!seen || document.hidden || !doors.length) { await wait(1000); continue; }
-      const x = here(), next = forward ? doors.find(d => d > x + 5) : doors.findLast(d => d < x - 5);
-      if (next === undefined) {
-        const end = forward ? width - LOT * .9 : 20;
-        if (!await walk(end, 62, mine)) return;
-        forward = !forward;
-        await wait(1200);
-        continue;
+    get x() { return parseFloat(getComputedStyle(this.node).translate) || 0; }
+    get home() { return this.chair ? this.chair.offsetLeft : 108; } // where he sleeps
+    get range() {
+      const half = width / 2, narrow = width > view.clientWidth * 1.6; // on a phone, keep both in sight
+      if (this === moti) return [100, width - 230];
+      return this === jaggu || narrow ? [100, half - 60] : [half + 20, width - 230];
+    }
+    place(x, ms = 0) {
+      this.node.style.transition = ms ? `translate ${ms}ms linear` : "none";
+      this.node.style.translate = `${x}px 0`;
+      if (this === star) look(x, ms);
+    }
+    async walk(x, speed, mine) {
+      const from = this.x, ms = still.matches ? 0 : Math.abs(x - from) / speed * 1000, has = this.node.classList;
+      if (Math.abs(x - from) > 2) has.toggle("left", x < from);
+      has.toggle("walking", ms > 0);
+      has.toggle("hurry", speed > 100);
+      this.place(x, ms);
+      await wait(ms);
+      if (mine !== this.turn) return false;
+      has.remove("walking", "left");
+      return true;
+    }
+    rest(on) {
+      this.resting = on;
+      this.node.hidden = on;
+      if (this.chair) {
+        this.chair.classList.toggle("empty", !on);
+        this.chair.tabIndex = on ? 0 : -1;
+      } else dog.toggleAttribute("hidden", !on);
+      if (on) this.node.classList.remove("walking", "hurry", "left", "call");
+      else this.place(this.home);
+    }
+    // Do his round, or go to bed, whichever the hour asks for.
+    async roam(after = 0) {
+      const mine = ++this.turn;
+      await wait(after);
+      if (mine !== this.turn) return;
+      if (isDay() === (this !== moti)) {
+        if (!this.resting) {
+          if (!await this.walk(this.home, 170, mine)) return;
+          this.rest(true);
+        }
+        return;
       }
-      if (!await walk(next, 62, mine)) return;
-      again(man, "thump");
-      await wait(1500);
+      if (this.resting) {
+        this.rest(false);
+        this.thump();
+        await wait(700);
+      }
+      if (still.matches) return;
+      for (let forward = this !== raghu; mine === this.turn;) {
+        if (!seen || document.hidden) { await wait(1000); continue; }
+        const [low, high] = this.range, x = this.x;
+        const doors = [...lots].filter(([, { node }]) => !node.matches(".tree")).map(([key]) => door(key));
+        const stops = [low, ...doors.filter(d => d > low && d < high), high].sort((a, b) => a - b);
+        const next = forward ? stops.find(d => d > x + 5) : stops.findLast(d => d < x - 5);
+        if (next === undefined) { forward = !forward; await wait(900); continue; }
+        if (!await this.walk(next, this === moti ? 95 : 62, mine)) return;
+        again(this.node, "thump");
+        await wait(1500);
+      }
+    }
+    bubble(text) {
+      this.node.querySelector(".shout").textContent = text;
+      again(this.node, "call");
+    }
+    thump() { again(this.node, "thump"); sound(this === moti ? "bark" : "knock"); }
+    shout() {
+      this.bubble(this.call);
+      sound(this === moti ? "bark" : "call");
+      if (this !== moti) again(dog, "bark");
     }
   }
-  async function attend(key) {
-    const mine = ++turn;
-    await walk(door(key), 330, mine);
+  const people = name => [name, view.querySelector(`.walker.${name.toLowerCase()}`), view.querySelector(`.nap.${name.toLowerCase()}`)];
+  const jaggu = new Walker(...people("Jaggu")), raghu = new Walker(...people("Raghu"));
+  const moti = new Walker("Moti", view.querySelector(".scout"), null);
+  const everyone = [jaggu, raghu, moti];
+  const crew = () => isDay() ? [moti] : [jaggu, raghu];
+  let lead = jaggu;
+
+  function follow(walker) {
+    lead = star = walker;
+    look(walker.x, 500);
+  }
+  function patrol(after = 0) {
+    busy = false;
+    star = lead = crew()[0];
+    everyone.forEach(w => w.roam(after));
+  }
+  // Send someone to a house. For an outage both watchmen run, but the first one there
+  // has claimed it, and the other goes back without a word to the owner.
+  async function attend(key, all = true) {
+    busy = true;
+    const goal = w => w === raghu ? door(key) + 190 : door(key);
+    const near = crew().sort((a, b) => Math.abs(a.x - goal(a)) - Math.abs(b.x - goal(b)));
+    near.forEach(w => { if (w.resting) w.rest(false); });
+    follow(near[0]);
+    const go = w => {
+      const mine = ++w.turn;
+      return w.walk(goal(w), 330, mine).then(ok => {
+        if (ok && w === raghu) w.node.classList.add("left"); // face the house
+        return ok && mine === w.turn;
+      });
+    };
+    if (all && near[1]) {
+      go(near[1]).then(async ok => {
+        if (!ok) return;
+        await wait(500);
+        near[1].bubble("Yours!");
+        near[1].roam(1500);
+      });
+    }
+    await go(near[0]);
   }
   async function visit(key) {
     const node = lots.get(key)?.node;
     if (!node) return;
     view.scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
     const name = node.textContent;
-    say(`A new house on the lane. He is off to ${name}.`);
     expecting = null;
-    await attend(key);
-    again(man, "thump");
-    sound("knock");
+    const going = attend(key, false);
+    say(`A new house on the lane. ${lead.name} is off to ${name}.`);
+    await going;
+    lead.thump();
     expecting = key;
     if (node.dataset.status !== "unknown") answered(key);
     else {
-      say(`Knocking at ${name}.`);
-      setTimeout(() => { if (expecting === key) { expecting = null; say(`No answer from ${name} yet. He will try again shortly.`); } }, 6000);
+      say(`${lead.name} is ${lead === moti ? "sniffing around" : "knocking at"} ${name}.`);
+      setTimeout(() => { if (expecting === key) { expecting = null; say(`No answer from ${name} yet. We will try again shortly.`); } }, 6000);
     }
     patrol(5000);
   }
@@ -131,10 +216,12 @@ const lane = (() => {
     say(node.dataset.status === "up" ? `${node.textContent} answered. The light is on.` : `${node.textContent} is not answering.`);
   }
   function say(text) { caption.textContent = text; }
-  function call() { again(man, "call"); again(dog, "bark"); sound("call"); }
 
   view.addEventListener("click", event => {
-    if (event.target.closest(".man")) return call();
+    const chair = event.target.closest(".nap");
+    if (chair) return again(chair, "call");
+    const walker = everyone.find(w => w.node.contains(event.target));
+    if (walker) return walker.shout();
     if (event.target.closest(".dog")) { again(dog, "bark"); return sound("bark"); }
     const key = event.target.closest("button.lot")?.dataset.key;
     if (!key) return;
@@ -150,19 +237,35 @@ const lane = (() => {
     row.scrollIntoView({ block: "center", behavior: still.matches ? "auto" : "smooth" });
   });
   document.addEventListener("redrawn", sync);
+  const shift = () => say(isDay() ? "Jaggu and Raghu are asleep. Moti has the day shift." : "Jaggu and Raghu are back on the lane. All quiet.");
+  document.addEventListener("theme", () => {
+    if (busy) return; // the change of shift waits until the trouble is over
+    patrol();
+    shift();
+  });
   let size = view.clientWidth;
   addEventListener("resize", () => {
     if (view.clientWidth === size) return; // phones resize when the address bar hides
     size = view.clientWidth;
-    place(here());
-    if (!man.classList.contains("hurry")) patrol(300);
+    look(star.x);
+    if (!busy) patrol(300);
   });
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(view);
   sync();
+  view.querySelectorAll(".nap").forEach(chair => { chair.hidden = false; });
+  star = crew()[0];
+  jaggu.rest(isDay());
+  raghu.rest(isDay());
+  moti.rest(!isDay());
+  if (isDay()) shift();
+  else { jaggu.place(100); raghu.place(raghu.range[1]); }
   patrol(1200);
   return {
-    wait, light, say, call, attend, visit, patrol,
-    thump() { again(man, "thump"); sound("knock"); },
+    wait, light, say, attend, visit, patrol,
+    thump() { lead.thump(); },
+    call() { lead.shout(); },
+    crew: () => isDay() ? "Moti is" : "Jaggu and Raghu are",
+    summary: () => `${lead.name} ${lead === moti ? "barked" : "called out"} twice: once when it went down, once when it came back.`,
     cheer(key) { burst(lots.get(key)?.node); },
     night(on) { document.documentElement.classList.toggle("alarm", on); },
   };
