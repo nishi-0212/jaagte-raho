@@ -104,6 +104,14 @@ async def test_a_list_belongs_to_one_visitor(people, pool):
     assert await pool.fetchval("SELECT count(*) FROM sites") == 0
 
 
+async def test_the_lane_shows_the_owners_sites_to_everyone(people, add_site):
+    await add_site()
+    await people[0].post("/watch", json={"url": "mine.example.com"})
+    assert 'data-name="Demo"' in (await people[1].get("/")).text
+    assert 'data-name="mine.example.com"' in (await people[0].get("/")).text
+    assert 'data-name="mine.example.com"' not in (await people[1].get("/")).text
+
+
 async def test_visitors_cannot_touch_the_owners_sites(people, add_site):
     asha, _ = people
     site_id = await add_site()

@@ -3,13 +3,13 @@
 
 :root {
   color-scheme: light; interpolate-size: allow-keywords;
-  --ink: #1b1c20; --soft: #686b73; --line: #ececef; --edge: #8b8e96;
+  --paper: #fff; --ink: #1b1c20; --soft: #686b73; --line: #ececef; --edge: #8b8e96;
   --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d; --none: #dcdde1;
-  --glow: #ffb938;
+  --glow: #ffb938; --alarm: #b42526;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: #fff; color: var(--ink); font: 400 18px/1.5 Anek, "Anek Hindi", system-ui, sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.5 Anek, "Anek Hindi", system-ui, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 0 24px; min-height: calc(100vh - 140px); }
 h1 { font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.02em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
 h2 { font-size: 1.5rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
@@ -48,10 +48,10 @@ footer { display: flex; align-items: baseline; justify-content: space-between; g
 
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 8px 4px; }
 button:disabled { opacity: .5; cursor: default; }
-.pill { background: var(--ink); color: #fff; font-weight: 500; padding: 14px 28px; border-radius: 99px; transition: background .2s; } .pill:hover { background: #3c3e46; }
+.pill { background: var(--ink); color: var(--paper); font-weight: 500; padding: 14px 28px; border-radius: 99px; transition: background .2s; } .pill:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)); }
 .plain { color: var(--soft); text-decoration: underline; text-decoration-color: #b9bbc1; text-underline-offset: 4px; } .plain:hover { color: var(--ink); }
 .danger { color: #b42526; }
-.problem { color: #b42526; margin-top: 16px; } .problem:empty { display: none; }
+.problem { color: var(--alarm); margin-top: 16px; } .problem:empty { display: none; }
 
 @media (max-width: 520px) { .hero { padding-bottom: 56px; } .line { gap: 14px; padding: 24px 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::details-content { animation: none !important; transition: none !important; } }
@@ -113,10 +113,10 @@ summary .name { transition: translate .25s; } summary:hover .name { translate: 6
 nav { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; justify-content: space-between; gap: 24px; max-width: 1080px; margin: 0 auto; padding: 24px; }
 nav a { text-decoration: none; } nav a:hover, nav [aria-current] { text-decoration: underline; } nav .brand { font-weight: 600; }
 .links { display: flex; gap: 24px; }
-.lost { position: fixed; z-index: 2; bottom: 24px; left: 50%; translate: -50%; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; padding: 12px 24px; border-radius: 24px; font-size: 1rem; }
+.lost { position: fixed; z-index: 2; bottom: 24px; left: 50%; translate: -50%; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); padding: 12px 24px; border-radius: 24px; font-size: 1rem; }
 
 /* One big rounded field with its button inside. */
-.big { display: flex; gap: 8px; margin: 40px auto 0; padding: 8px; max-width: 560px; border: 1px solid var(--edge); border-radius: 99px; background: #fff; transition: box-shadow .2s, border-color .2s; }
+.big { display: flex; gap: 8px; margin: 40px auto 0; padding: 8px; max-width: 560px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); transition: box-shadow .2s, border-color .2s; }
 .big:focus-within { border-color: var(--ink); box-shadow: 0 0 0 6px rgb(255 185 56 / .3); }
-.big input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 8px 8px 8px 24px; } input::placeholder { color: #767981; }
+.big input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 8px 8px 8px 24px; } input::placeholder { color: var(--soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

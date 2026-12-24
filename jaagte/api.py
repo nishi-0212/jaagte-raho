@@ -131,6 +131,7 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
         if owner and settings.visitor_sites:
             await visitors.still_here(app.state.pool, owner)
             mine = await status_summary(app.state.pool, owner)
+        public = (await status_summary(app.state.pool))["sites"]
         broken = app.state.demo and await app.state.pool.fetchval(
             "SELECT status = 'down' FROM sites WHERE is_demo AND enabled"
         )
@@ -140,6 +141,7 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
             mine
             | {
                 "mood": "down" if broken else "well",
+                "neighbours": [s for s in public if s["url"]][:3],  # the demo hides its address
                 "demo": app.state.demo is not None,
                 "visitor_sites": settings.visitor_sites,
                 "limit": visitors.SITES_PER_VISITOR,

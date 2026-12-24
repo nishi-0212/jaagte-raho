@@ -10,7 +10,7 @@ if (form) {
     } catch {
       throw new Error("Could not reach the server. Please try again.");
     }
-    if (response.ok) return;
+    if (response.ok) return response.status === 204 ? null : response.json();
     const { detail } = await response.json().catch(() => ({}));
     throw new Error(typeof detail === "string" ? detail : "That does not look like a website address.");
   };
@@ -21,10 +21,10 @@ if (form) {
     busy = true;
     problem.textContent = "";
     try {
-      await ask("POST", "/watch", { url: field.value });
+      const { id } = await ask("POST", "/watch", { url: field.value });
       field.value = "";
       await refresh();
-      document.getElementById("mine").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      lane.visit(`mine-${id}`);
       for (const seconds of [1, 2, 4]) setTimeout(refresh, seconds * 1000); // see its first check land
     } catch (error) {
       problem.textContent = error.message;
@@ -47,47 +47,66 @@ if (form) {
   });
 }
 
-// Breaking the demo site.
-const story = document.getElementById("story");
+// Breaking the demo site. The steps come from the checks and alerts the workers recorded;
+// the lane only acts them out, one at a time.
+const knocks = document.getElementById("knocks");
+const buttons = [...document.querySelectorAll("[data-run]")];
 let following = false;
 
-function tell(steps) {
-  if (steps.length < story.children.length) story.replaceChildren();
-  steps.forEach((step, i) => {
-    const line = story.children[i] ?? story.appendChild(document.createElement("li"));
-    if (line.textContent !== step.text) line.textContent = step.text;
-    line.className = `t-${step.tone}`;
-  });
+async function show(steps, i) {
+  const step = steps[i], alerts = steps.slice(0, i + 1).filter(s => s.tone === "alert").length;
+  lane.night(alerts === 1);
+  if (step.tone !== "alert") lane.light("demo", step.tone === "good" ? "up" : "down");
+  lane.say(step.text);
+  knocks.append(Object.assign(document.createElement("i"), { className: `t-${step.tone}` }));
+  if (step.tone === "alert") lane.call(); else lane.thump();
+  await lane.wait(1350);
 }
 
 // Follow a run to its end, whoever started it.
 async function follow() {
   if (following) return;
   following = true;
-  const buttons = document.querySelectorAll("[data-run]");
+  let told = -1, alerts = 0;
   try {
     for (;;) {
       const { running, steps } = await (await fetch("/demo")).json();
-      buttons.forEach(b => { b.disabled = running; });
-      tell(running && !steps.length ? [{ tone: "wait", text: "The site is broken. Waiting for the next check." }] : steps);
-      refresh();
+      if (told < 0) {
+        if (!running) return;
+        told = Math.max(0, steps.length - 1); // joining late: start from now
+        knocks.replaceChildren();
+        buttons.forEach(b => { b.disabled = true; });
+        lane.attend("demo");
+        if (!steps.length) {
+          lane.light("demo", "down");
+          lane.say("The light is out. He is on his way to check.");
+        }
+      }
+      while (told < steps.length) await show(steps, told++);
+      alerts = steps.filter(s => s.tone === "alert").length;
       if (!running) break;
-      await new Promise(done => setTimeout(done, 700));
+      await lane.wait(400);
     }
+    if (alerts === 2) lane.say("He called out twice: once when it went down, once when it came back.");
   } catch {
-    tell([{ tone: "wait", text: "Lost touch with the server. Please try again." }]);
-    buttons.forEach(b => { b.disabled = false; });
+    lane.say("Lost touch with the server. Please try again.");
   } finally {
+    if (told >= 0) {
+      lane.night(false);
+      lane.light("demo", "up");
+      lane.patrol(4000);
+    }
+    buttons.forEach(b => { b.disabled = false; });
     following = false;
+    refresh();
   }
 }
-if (story) {
-  document.querySelector(".choices").addEventListener("click", async event => {
-    const kind = event.target.dataset.run;
-    if (!kind) return;
-    story.replaceChildren();
-    try { await fetch(`/demo/${kind}`, { method: "POST" }); } catch { /* follow() reports it */ }
-    follow();
-  });
+async function run(kind) {
+  if (following) return;
+  try { await fetch(`/demo/${kind}`, { method: "POST" }); } catch { /* follow() reports it */ }
+  follow();
+}
+if (buttons.length) {
+  buttons.forEach(b => b.addEventListener("click", () => run(b.dataset.run)));
   follow();
 }

@@ -69,6 +69,7 @@ async function refresh() {
     parts.forEach(part => swap(part, page.getElementById(part.id)));
     document.body.dataset.mood = page.body.dataset.mood;
     document.title = page.title;
+    document.dispatchEvent(new Event("redrawn"));
     document.getElementById("lost").hidden = true;
     tick();
   } catch {

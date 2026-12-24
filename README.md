@@ -25,6 +25,7 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 - shows a live **public status page** with uptime for the last 7 and 30 days
 - has an **admin screen** to add, edit, switch off and delete sites
 - lets anyone **watch their own sites from the home page**, with no sign-up and a list only they can see
+- draws every site as **a house on a lane** that the watchman walks, acted out from the real checks
 - lets visitors **break a demo site** and watch how the watchman reacts
 
 ---
@@ -32,6 +33,10 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 ## 📸 Screenshots
 
 ![Home page](docs/home.png)
+
+When the demo site goes down, night falls over the page until it is back:
+
+![Home page during an outage](docs/home-night.png)
 
 ![Status page](docs/status-page.png)
 
@@ -152,7 +157,7 @@ Interactive docs are at `/docs`. Routes marked 🔒 need `Authorization: Bearer 
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | — | Alerts by Telegram (optional) |
 | `SMTP_HOST`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO` | — | Alerts by email (optional); see `.env.example` for the rest |
 | `VISITOR_SITES` | `false` | Let anyone watch a few sites from the home page |
-| `DEMO` | `false` | Show the "Break something" section. Only with `python -m jaagte.solo`, as on Render |
+| `DEMO` | `false` | Let visitors break a demo site from the home page. Only with `python -m jaagte.solo`, as on Render |
 | `DOMAIN` | — | Your domain, for the `https` profile |
 
 ---

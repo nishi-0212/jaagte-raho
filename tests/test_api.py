@@ -167,7 +167,7 @@ async def test_admin_page_is_an_empty_locked_down_shell(api, add_site):
     nonce = policy.split("'nonce-")[1].split("'")[0]
     assert f'<script nonce="{nonce}">' in response.text
     assert "unsafe-inline" not in policy and "frame-ancestors 'none'" in policy
-    for name in ("style.css", "live.js", "home.js"):
+    for name in ("style.css", "live.js", "lane.js", "lane.css", "home.js"):
         assert (await api.get(f"/static/{name}")).status_code == 200
     again = await api.get("/admin")
     assert again.headers["Content-Security-Policy"] != policy
@@ -175,4 +175,4 @@ async def test_admin_page_is_an_empty_locked_down_shell(api, add_site):
 
 async def test_the_demo_is_off_unless_asked_for(api):
     assert (await api.post("/demo/outage")).status_code == 404
-    assert "Break something" not in (await api.get("/")).text
+    assert "Cause an outage" not in (await api.get("/")).text
