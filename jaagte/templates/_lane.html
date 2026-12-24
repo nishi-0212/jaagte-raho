@@ -1,3 +1,4 @@
+{% from "_man.html" import man %}
 <div id="homes" data-live hidden>
     {% if demo %}<i data-key="demo" data-kind="house" data-name="Demo site" data-status="{{ "down" if mood == "down" else "up" }}"></i>{% endif %}
     {% for s in neighbours %}<i data-key="public-{{ s.id }}" data-kind="house" data-name="{{ s.name }}" data-status="{{ s.status }}"></i>{% endfor %}
@@ -5,25 +6,11 @@
     {% if visitor_sites and sites|length < limit %}<i data-key="plot" data-kind="plot" data-name="Your site here"></i>{% endif %}
   </div>
   <div class="lane" id="lane">
-    <div class="orb"></div>
+    <svg class="auto" viewBox="0 0 120 76" aria-hidden="true"><path class="beam" d="M112 46l110-18v46z"/><g class="cab"><path class="yellow" d="M12 30C14 10 26 6 50 6h26c10 0 16 8 22 26H12z"/><path class="glass" d="M74 12h4c6 0 10 8 14 20H74z"/><path class="green" d="M8 32h92c8 4 12 12 12 26H8z"/><path d="M36 32v26M66 32v26"/></g><circle class="tyre" cx="28" cy="62" r="12"/><circle class="tyre" cx="94" cy="62" r="12"/></svg>
     <div class="strip">
       <svg class="dog" viewBox="0 0 62 40" aria-hidden="true"><path class="body" d="M6 38C2 22 18 16 32 18c14 0 22 8 22 20z"/><path class="head" d="M38 38c-4-10 4-16 12-14l5-6 2 9c4 4 4 9 0 11z"/><path d="M47 31h4"/><path class="zz" d="M52 8h7l-7 8h7"/></svg>
       <button class="man" type="button" aria-label="The watchman. Press to hear his call">
-        <span class="shout" lang="hi">जागते रहो!</span>
-        <svg viewBox="0 0 100 152" aria-hidden="true"><defs><radialGradient id="shine"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient></defs><g class="turn">
-          <path class="leg a" d="M42 108v40h8"/><path class="leg b" d="M52 108v40h8"/>
-          <g class="bob">
-            <g class="staff"><path class="stick" d="M20 52v96"/></g>
-            <path class="coat" d="M36 58c8-6 20-6 26 0l8 62c-14 6-30 6-44 0z"/>
-            <g class="staff"><path class="cuff" d="M38 66 22 86"/><path class="sleeve" d="M38 66 22 86"/></g>
-            <g class="lamp"><circle class="lit" cx="84" cy="100" r="46"/><path d="M84 80v6M77 86h14l3 6H74z" class="fill"/><path class="fire" d="M76 92h16v18H76z"/><path class="fill" d="M73 110h22v5H73z"/></g>
-            <path class="cuff" d="M60 66l22 14"/><path class="sleeve" d="M60 66l22 14"/>
-            <circle class="skin" cx="50" cy="42" r="14"/>
-            <path class="turban" d="M34 36c-2-16 10-22 20-20 12 2 16 10 12 18-10-4-22-3-32 2z"/><path d="M36 30c10-8 20-8 29-4"/>
-            <circle class="dot2" cx="57" cy="41" r="2"/><path class="face" d="M49 47c2 4 7 4 9 1 2 3 7 2 8-3"/>
-          </g>
-          <g class="waves"><path d="M8 146c-4-2-6-6-6-10M32 146c3-2 4-5 4-8"/></g>
-        </g></svg>
+        {{ man() }}
       </button>
     </div>
   </div>

@@ -1,0 +1,65 @@
+{% from "_man.html" import man %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try the rule yourself: what is a blip, what is an outage, and how two watchmen raise one alert.">
+<title>How it works · Jaagte raho</title>
+{% include "_head.html" %}<link rel="stylesheet" href="/static/lane.css">
+<style nonce="{{ nonce }}">
+.top { padding: 150px 0 40px; text-align: center; } .top p { font-size: 1.25rem; margin-top: 16px; }
+.act { padding: 72px 0; } .act > p { margin-top: 12px; max-width: 560px; } .act h2 { font-size: 2.25rem; line-height: 1.15; }
+.stage { position: relative; margin-top: 32px; border-radius: 32px; overflow: clip; background: linear-gradient(var(--sky1), var(--sky2) 50%, var(--sky3)); height: 320px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .4s; } .stage::before { content: ""; position: absolute; inset: 262px 0 0; background: var(--ground); border-top: 3px solid var(--outline); }
+.stage .lot { left: 50%; margin-left: -95px; top: 111px; } .stage .man { top: 113px; } .stage.out { box-shadow: 0 0 0 4px var(--bad), 0 0 70px rgb(255 93 95 / .45); }
+#beats { display: flex; justify-content: center; align-items: center; gap: 12px; height: 32px; margin-top: 24px; } #beats i { width: 18px; height: 18px; border-radius: 50%; animation: pop .4s cubic-bezier(.3, 1.9, .5, 1) backwards; } @keyframes pop { from { scale: 0; } } #beats .ok { background: var(--good); } #beats .no { background: var(--bad); } #beats .al { width: 28px; height: 28px; border-radius: 9px; background: #f0922b; }
+.words { text-align: center; font-size: 1.375rem; font-weight: 500; min-height: 3em; margin: 12px auto 0 !important; display: grid; place-items: center; text-wrap: balance; } .choices { margin-top: 16px; }
+.claim { position: absolute; left: 50%; top: 14px; translate: -50%; padding: 6px 18px; border-radius: 20px; background: var(--glow); color: #1b1c20; font-weight: 600; white-space: nowrap; animation: pop .4s cubic-bezier(.3, 1.9, .5, 1); }
+.stack { list-style: none; padding: 0; margin: 32px 0 0; } .stack li { display: flex; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); } .stack b { flex: 0 0 130px; font-weight: 600; } .last { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 520px) { .top { padding-top: 136px; } .stack li { display: block; } .stack b { display: block; } .act { padding: 48px 0; } }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<main>
+  <div class="top"><h1>One knock proves nothing.</h1><p class="soft">Two small experiments show the whole idea. Try them.</p></div>
+
+  <section class="act rise">
+    <h2>Blip or outage?</h2>
+    <p class="soft">You decide what happens when he knocks. Three misses in a row make an outage. Two good answers in a row end it.</p>
+    <div class="stage" id="door"><div class="lot house c0" data-status="up"></div><div class="man">{{ man(1) }}</div></div>
+    <div id="beats" aria-hidden="true"></div>
+    <p class="words" id="verdict" aria-live="polite">The light is on. All is well.</p>
+    <div class="choices"><button class="pill" data-answer="no">No answer</button><button class="pill outline" data-answer="ok">It answers</button></div>
+  </section>
+
+  <section class="act rise">
+    <h2>Two watchmen, one call</h2>
+    <p class="soft">Two watchmen work the same lane, so one can fall ill. But if both shouted, you would get every alert twice. So they race to claim it.</p>
+    <div class="stage" id="race"><div class="lot house c4" data-status="down"></div><div class="man" id="ram">{{ man(2) }}</div><div class="man" id="shyam">{{ man(3) }}</div></div>
+    <p class="words" id="result" aria-live="polite">Both have seen the dark window.</p>
+    <div class="choices"><button class="pill" id="go">Let them race</button></div>
+    <p class="soft small">This is a drawing. In the app, the race is settled by a row lock in PostgreSQL, tested with two real workers.</p>
+  </section>
+
+  <section class="act rise">
+    <h2>Behind the curtain</h2>
+    <ul class="stack">
+      <li><b>Redis</b><span class="soft">keeps the list of doors to knock on next, and who has taken which.</span></li>
+      <li><b>Async Python</b><span class="soft">lets one worker wait at many doors at the same time.</span></li>
+      <li><b>PostgreSQL</b><span class="soft">remembers every knock, and has the last word on who may call out.</span></li>
+      <li><b>FastAPI</b><span class="soft">serves these pages, the API and the admin screen.</span></li>
+    </ul>
+    <div class="last"><a class="pill" href="/play">Take a night shift</a>{% if repo_url %}<a class="pill outline" href="{{ repo_url }}" rel="noopener">Read the code</a>{% endif %}</div>
+  </section>
+
+  <section class="act rise">
+    <h2 lang="hi">जागते रहो</h2>
+    <p class="soft">Jaagte raho means “stay awake”. It is the call of the night watchman, walking the lanes so that everyone else can sleep.</p>
+  </section>
+</main>
+<footer><span lang="hi">जागते रहो</span><a href="/admin">Manage</a></footer>
+<script nonce="{{ nonce }}" src="/static/art.js"></script>
+<script nonce="{{ nonce }}" src="/static/how.js"></script>
+</body>
+</html>

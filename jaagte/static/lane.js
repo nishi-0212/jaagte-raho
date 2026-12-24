@@ -5,18 +5,10 @@ const lane = (() => {
   const LOT = 190, LEAST = 6;
   const view = document.getElementById("lane"), strip = view.querySelector(".strip");
   const man = view.querySelector(".man"), dog = view.querySelector(".dog"), caption = document.getElementById("caption");
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const { still, wait, again, sound, burst } = site;
   const lots = new Map(); // key -> { node, at }
   let turn = 0, width = 0, seen = true, expecting = null, first = true;
 
-  const ROOFS = [
-    '<path class="wall" d="M18 62h84v88H18z"/><path class="roof" d="M8 64 60 22l52 42z"/>',
-    '<path class="wall" d="M18 46h84v104H18z"/><path class="roof" d="M10 38h100v10H10zM72 18h20v20H72z"/>',
-    '<path class="wall" d="M18 62h84v88H18z"/><path class="roof" d="M14 62C16 34 40 26 60 14c20 12 44 20 46 48z"/>',
-  ];
-  const DOOR = '<path class="door" d="M66 150v-40a11 11 0 0 1 22 0v40z"/>';
-  const PANE = '<path class="pane" d="M30 84h24v26H30z"/><path class="bars" d="M42 84v26M30 97h24"/>';
   const TREE = '<path class="trunk" d="M60 150v-52M60 122l14-14"/><path class="leaf" d="M60 34c22 0 34 16 32 34 8 20-10 36-32 36S20 88 28 68c-2-18 10-34 32-34z"/>';
   const LAMP = '<path class="trunk" d="M46 150V44c0-14 24-14 28-2M38 150h16"/><path class="bulb" d="M64 44h20l5 16H59z"/>';
   const PLOT = '<path class="plot" d="M18 62h84v88H18zM18 62l42-36 42 36M60 92v28M46 106h28"/>';
@@ -24,9 +16,9 @@ const lane = (() => {
   function draw(key, { kind, name, status }, index) {
     const node = document.createElement(kind === "tree" ? "div" : "button");
     const post = kind === "tree" && index % 2 === 1;
-    node.className = `lot ${kind}${kind === "tree" && index % 4 === 2 ? " small-tree" : ""}`;
+    node.className = `lot ${kind} c${(parseInt(key.split("-")[1]) || 0) % 5}${kind === "tree" && index % 4 === 2 ? " small-tree" : ""}`;
     node.dataset.key = key;
-    node.innerHTML = `<svg viewBox="0 0 120 152" aria-hidden="true">${post ? LAMP : kind === "tree" ? TREE : kind === "plot" ? PLOT : ROOFS[(parseInt(key.split("-")[1]) || 1) % 3] + PANE + DOOR}</svg><span></span>`;
+    node.innerHTML = `<svg viewBox="0 0 120 152" aria-hidden="true">${post ? LAMP : kind === "tree" ? TREE : kind === "plot" ? PLOT : house(parseInt(key.split("-")[1]) || 1)}</svg><span></span>`;
     if (kind !== "tree") node.type = "button";
     node.lastChild.textContent = name;
     if (status) node.dataset.status = status;
@@ -88,11 +80,6 @@ const lane = (() => {
     return true;
   }
   const door = key => (lots.get(key)?.at ?? 0) - 50; // just left of the house, facing it
-  function again(node, name) {
-    node.classList.remove(name);
-    void node.getBoundingClientRect(); // so that the animation starts over
-    node.classList.add(name);
-  }
 
   async function patrol(after = 0) {
     const mine = ++turn;
@@ -127,6 +114,7 @@ const lane = (() => {
     expecting = null;
     await attend(key);
     again(man, "thump");
+    sound("knock");
     expecting = key;
     if (node.dataset.status !== "unknown") answered(key);
     else {
@@ -139,13 +127,15 @@ const lane = (() => {
     expecting = null;
     const node = lots.get(key)?.node;
     if (!node) return;
+    if (node.dataset.status === "up") { burst(node); sound("good"); }
     say(node.dataset.status === "up" ? `${node.textContent} answered. The light is on.` : `${node.textContent} is not answering.`);
   }
   function say(text) { caption.textContent = text; }
-  function call() { again(man, "call"); again(dog, "bark"); }
+  function call() { again(man, "call"); again(dog, "bark"); sound("call"); }
 
   view.addEventListener("click", event => {
     if (event.target.closest(".man")) return call();
+    if (event.target.closest(".dog")) { again(dog, "bark"); return sound("bark"); }
     const key = event.target.closest("button.lot")?.dataset.key;
     if (!key) return;
     if (key === "demo") return run("outage");
@@ -168,7 +158,8 @@ const lane = (() => {
   patrol(1200);
   return {
     wait, light, say, call, attend, visit, patrol,
-    thump() { again(man, "thump"); },
-    night(on) { document.documentElement.classList.toggle("night", on); },
+    thump() { again(man, "thump"); sound("knock"); },
+    cheer(key) { burst(lots.get(key)?.node); },
+    night(on) { document.documentElement.classList.toggle("alarm", on); },
   };
 })();

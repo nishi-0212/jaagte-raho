@@ -1,0 +1,38 @@
+{% from "_man.html" import man %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A one-minute game. You are the watchman. Tell the blips from the real outages.">
+<title>Night shift · Jaagte raho</title>
+{% include "_head.html" %}<link rel="stylesheet" href="/static/lane.css">
+<style nonce="{{ nonce }}">
+main { max-width: none; padding: 0; } .scene { margin: 0; min-height: 100svh; display: flex; flex-direction: column; } .orb { top: 30%; }
+.hero { padding-top: clamp(100px, 13vh, 150px); } .hero h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); } .hero .rule { max-width: 520px; margin: 14px auto 0; min-height: 3em; }
+.bar { position: relative; z-index: 2; display: flex; justify-content: center; gap: 40px; margin: 20px 0 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; } .bar b { font-size: 1.75rem; display: inline-block; } .bar b.bump { animation: bump .4s; } @keyframes bump { 40% { transform: scale(1.7); } }
+.start { position: relative; z-index: 3; text-align: center; margin-top: 24px; min-height: 58px; }
+.road { margin-top: auto; } .road .row { position: absolute; inset: 0; max-width: 980px; margin: 0 auto; } .road .lot { width: 20%; transition: none; } .road .lot svg { width: min(120px, 96%); height: auto; aspect-ratio: 120 / 152; } .road .lot { top: auto; bottom: 0; height: 100%; } .road .lot svg { position: absolute; left: 50%; margin: 0; translate: -50%; bottom: 51px; }
+.road .lot:nth-child(1) { left: 0; } .road .lot:nth-child(2) { left: 20%; } .road .lot:nth-child(3) { left: 40%; } .road .lot:nth-child(4) { left: 60%; } .road .lot:nth-child(5) { left: 80%; }
+.road .pips { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 6px; margin: 0; overflow: visible; height: 12px; } .pips i { width: 12px; height: 12px; border-radius: 50%; background: var(--edge); opacity: .35; } .pips .hit { background: #f0922b; opacity: 1; animation: pop .3s; } @keyframes pop { from { scale: 0; } }
+.fuse { position: absolute; left: 22%; right: 22%; bottom: 6px; height: 5px; border-radius: 5px; background: var(--bad); transform-origin: 0 50%; opacity: 0; } .road [data-status=down] .fuse { opacity: 1; }
+.road .man { pointer-events: none; }
+@media (max-width: 620px) { .orb { top: 42%; } .road .man { scale: .72; transform-origin: 50% 100%; transform: none; } .bar { gap: 22px; font-size: 1rem; } .hero { padding-top: 124px; } }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<main>
+  <div class="scene">
+    {% include "_sky.html" %}
+    <div class="hero"><h1>Night shift</h1><p class="rule soft" id="rule" aria-live="polite">A window goes dark. Tap the house to knock. Three knocks without an answer means a real outage. If the light returns, it was only a blip.</p></div>
+    <div class="bar"><span>Caught <b id="score">0</b></span><span>Time <b id="time">60</b></span><span>Missed <b id="missed">0</b> of 3</span></div>
+    <div class="start"><button class="pill" id="start">Start the shift</button></div>
+    <div class="lane road" id="road"><div class="row"></div><div class="man">{{ man() }}</div></div>
+  </div>
+</main>
+<footer><span lang="hi">जागते रहो</span><a href="/admin">Manage</a></footer>
+<script nonce="{{ nonce }}" src="/static/art.js"></script>
+<script nonce="{{ nonce }}" src="/static/play.js"></script>
+</body>
+</html>

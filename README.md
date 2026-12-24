@@ -26,6 +26,8 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 - has an **admin screen** to add, edit, switch off and delete sites
 - lets anyone **watch their own sites from the home page**, with no sign-up and a list only they can see
 - draws every site as **a house on a lane** that the watchman walks, acted out from the real checks
+- explains itself on **How it works**, with two small experiments, and in **Night shift**, a one-minute game
+- has a night and a day theme, and optional sound
 - lets visitors **break a demo site** and watch how the watchman reacts
 
 ---
@@ -34,9 +36,11 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 
 ![Home page](docs/home.png)
 
-When the demo site goes down, night falls over the page until it is back:
+When the demo site goes down, the sky turns red until it is back:
 
-![Home page during an outage](docs/home-night.png)
+![Home page during an outage](docs/home-outage.png)
+
+![Night shift, the game](docs/game.png)
 
 ![Status page](docs/status-page.png)
 
@@ -111,7 +115,7 @@ docker compose up --build -d
 ```
 
 - Home page: http://localhost:8000
-- Status page: http://localhost:8000/status
+- Other pages: `/how`, `/play` and `/status`
 - Admin screen: http://localhost:8000/admin (sign in with your admin token)
 
 ### Watch it catch an outage

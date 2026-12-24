@@ -56,6 +56,7 @@ let following = false;
 async function show(steps, i) {
   const step = steps[i], alerts = steps.slice(0, i + 1).filter(s => s.tone === "alert").length;
   lane.night(alerts === 1);
+  if (step.tone === "alert" && alerts === 2) lane.cheer("demo");
   if (step.tone !== "alert") lane.light("demo", step.tone === "good" ? "up" : "down");
   lane.say(step.text);
   knocks.append(Object.assign(document.createElement("i"), { className: `t-${step.tone}` }));

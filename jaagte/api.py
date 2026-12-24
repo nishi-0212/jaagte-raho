@@ -157,6 +157,14 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
         summary = await status_summary(app.state.pool)
         return _page(request, "status.html", summary | {"repo_url": settings.repo_url})
 
+    @app.get("/how", response_class=HTMLResponse, include_in_schema=False)
+    async def how_page(request: Request) -> Response:
+        return _page(request, "how.html", {"repo_url": settings.repo_url})
+
+    @app.get("/play", response_class=HTMLResponse, include_in_schema=False)
+    async def play_page(request: Request) -> Response:
+        return _page(request, "play.html", {"repo_url": settings.repo_url})
+
     def visitors_welcome() -> None:
         if not settings.visitor_sites:
             raise HTTPException(404, "Adding sites is not switched on")
