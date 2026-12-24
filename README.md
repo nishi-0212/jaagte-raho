@@ -1,4 +1,4 @@
-# 🏮 Jaagte Raho
+# <img src="jaagte/static/logo.svg" width="40" alt=""> Jaagte Raho
 
 ![Python](https://img.shields.io/badge/Python-blue?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -22,11 +22,11 @@ A night watchman for websites. It checks a list of sites on a schedule, keeps a 
 - calls a site down only after **several failed checks in a row**, and back up only after several good ones
 - raises **one alert when an outage starts and one when it ends**, on the page and in the log, or by Telegram or email
 - runs two workers side by side [without sending the same alert twice](docs/no-duplicate-alerts.md)
-- shows a live **public status page** with uptime for the last 7 and 30 days
+- keeps **30 days of history**, with uptime for the last 7 and 30 days
 - has an **admin screen** to add, edit, switch off and delete sites
 - lets anyone **watch their own sites from the home page**, with no sign-up and a list only they can see
 - draws every site as **a house on a lane** that the watchman walks, acted out from the real checks
-- explains itself on **How it works**, with two small experiments, and in **Night shift**, a one-minute game
+- explains itself on **How it works**, with two small experiments, and in **Night shift**, a small game that teaches the same rule
 - has a night and a day theme, and optional sound
 - lets visitors **break a demo site** and watch how the watchman reacts
 
@@ -42,8 +42,6 @@ When the demo site goes down, the sky turns red until it is back:
 
 ![Night shift, the game](docs/game.png)
 
-![Status page](docs/status-page.png)
-
 ![A visitor causing an outage](docs/demo.png)
 
 ![Admin screen](docs/admin.png)
@@ -57,7 +55,7 @@ When the demo site goes down, the sky turns red until it is back:
 ```
 Redis (who is due?) → 2 workers → check the website → Postgres (result + decision + alert) → send alert
                                                                ↓
-                                                 status page and admin screen
+                                                 web pages and admin screen
 ```
 
 1. **Claim**: a worker claims the sites that are due from Redis, so two workers do not check the same one
@@ -115,7 +113,7 @@ docker compose up --build -d
 ```
 
 - Home page: http://localhost:8000
-- Other pages: `/how`, `/play` and `/status`
+- Other pages: `/how` and `/play`
 - Admin screen: http://localhost:8000/admin (sign in with your admin token)
 
 ### Watch it catch an outage
@@ -141,7 +139,7 @@ Interactive docs are at `/docs`. Routes marked 🔒 need `Authorization: Bearer 
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/api/status` | what the status page shows, as JSON |
+| GET | `/api/status` | the public sites and their uptime, as JSON |
 | GET 🔒 | `/api/sites` | list sites |
 | POST 🔒 | `/api/sites` | add a site |
 | PATCH 🔒 | `/api/sites/{id}` | edit, switch off or switch on |

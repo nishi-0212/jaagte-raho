@@ -1,4 +1,4 @@
-"""The public status page, and a small admin API behind a token."""
+"""The public pages, and a small admin API behind a token."""
 
 import logging
 import secrets
@@ -152,11 +152,6 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
             },
         )
 
-    @app.get("/status", response_class=HTMLResponse, include_in_schema=False)
-    async def status_page(request: Request) -> Response:
-        summary = await status_summary(app.state.pool)
-        return _page(request, "status.html", summary | {"repo_url": settings.repo_url})
-
     @app.get("/how", response_class=HTMLResponse, include_in_schema=False)
     async def how_page(request: Request) -> Response:
         return _page(request, "how.html", {"repo_url": settings.repo_url})
@@ -234,7 +229,7 @@ def create_app(settings: Settings | None = None, queue_prefix: str = "jaagte") -
 
     @app.get("/api/status")
     async def status_json() -> dict[str, Any]:
-        """The same facts as the public status page."""
+        """The public sites with their uptime, for other programs to read."""
         return await status_summary(app.state.pool)
 
     @app.get("/healthz")
@@ -356,7 +351,8 @@ def _page(request: Request, template: str, context: dict[str, Any]) -> Response:
         context | {"nonce": nonce},
         headers={
             "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'; "
-            f"style-src 'self' 'nonce-{nonce}'; font-src 'self'; connect-src 'self'; "
+            f"style-src 'self' 'nonce-{nonce}'; font-src 'self'; img-src 'self'; "
+            "connect-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",

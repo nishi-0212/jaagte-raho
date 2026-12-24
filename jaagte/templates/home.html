@@ -8,12 +8,11 @@
 <title>Jaagte raho, a night watchman for websites</title>
 {% include "_head.html" %}<link rel="stylesheet" href="/static/lane.css">
 <style nonce="{{ nonce }}">
-.browse { display: inline-block; margin-top: 32px; }
 #mine:not(:empty) { padding-bottom: 72px; } #mine h2 { margin-bottom: 20px; }
-.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1000px; width: calc(100vw - 48px); position: relative; left: 50%; translate: -50%; padding: 40px 0 72px; }
+.doors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 760px; width: calc(100vw - 48px); position: relative; left: 50%; translate: -50%; padding: 40px 0 72px; }
 .doors a { display: block; padding: 32px; border-radius: 28px; background: var(--panel); text-decoration: none; transition: transform .4s cubic-bezier(.3, 1.8, .5, 1), box-shadow .3s; } .doors a:hover { transform: translateY(-10px) rotate(-1deg); box-shadow: 0 24px 60px rgb(0 0 0 / .28), 0 0 0 2px var(--glow); }
 .doors svg { display: block; width: 88px; height: 88px; margin-bottom: 20px; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; } .doors .hot { stroke: var(--glow); } .doors .fill { fill: var(--glow); stroke: none; } .doors p { margin-top: 6px; }
-.doors .tap { transform-origin: 70px 74px; animation: tap 1.4s ease-in-out infinite; } @keyframes tap { 20%, 50% { transform: rotate(-16deg); } 35%, 65%, 100% { transform: none; } } .doors .hop { animation: hop 1.1s cubic-bezier(.3, .1, .5, 1) infinite alternate; } @keyframes hop { to { transform: translateY(-14px); } } .doors .beat { stroke-dasharray: 160; animation: beat 2.4s linear infinite; } @keyframes beat { from { stroke-dashoffset: 160; } 70%, to { stroke-dashoffset: 0; } }
+.doors .tap { transform-origin: 70px 74px; animation: tap 1.4s ease-in-out infinite; } @keyframes tap { 20%, 50% { transform: rotate(-16deg); } 35%, 65%, 100% { transform: none; } } .doors .hop { animation: hop 1.1s cubic-bezier(.3, .1, .5, 1) infinite alternate; } @keyframes hop { to { transform: translateY(-14px); } }
 @media (max-width: 760px) { .doors { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -31,7 +30,7 @@
       <p class="problem" role="alert"></p>
     </form>
     <p class="soft small">No sign-up. Only you can see your list.</p>
-    {% else %}<a class="browse" href="/status">See the sites it is watching</a>{% endif %}
+    {% endif %}
   </div>
 
   {% include "_lane.html" %}
@@ -52,8 +51,7 @@
 
   <div class="doors">
     <a class="rise" href="/how"><svg viewBox="0 0 88 88" aria-hidden="true"><path d="M14 80V26a18 18 0 0 1 36 0v54zM8 80h72"/><path class="hot tap" d="M70 74V40l-14-8"/><circle class="fill" cx="42" cy="52" r="4"/></svg><h2>How it works</h2><p class="soft">Knock on a door and find out what counts as an outage.</p></a>
-    <a class="rise" href="/play"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="hop"><path d="M20 44 44 22l24 22v26H20z"/><path class="fill" d="M36 48h16v14H36z"/></g><path class="hot" d="M16 82h56"/></svg><h2>Night shift</h2><p class="soft">A one-minute game. You are the watchman.</p></a>
-    <a class="rise" href="/status"><svg viewBox="0 0 88 88" aria-hidden="true"><path class="hot beat" d="M4 50h20l8-26 14 44 10-28 6 10h22"/></svg><h2>Live status</h2><p class="soft">The sites on watch right now, day by day.</p></a>
+    <a class="rise" href="/play"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="hop"><path d="M20 44 44 22l24 22v26H20z"/><path class="fill" d="M36 48h16v14H36z"/></g><path class="hot" d="M16 82h56"/></svg><h2>Night shift</h2><p class="soft">A quick game. You are the watchman now.</p></a>
   </div>
 </main>
 {% include "_foot.html" %}

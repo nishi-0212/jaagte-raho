@@ -94,7 +94,7 @@ async def test_a_list_belongs_to_one_visitor(people, pool):
     assert added.status_code == 201
     assert "HttpOnly" in added.headers["set-cookie"] and "lax" in added.headers["set-cookie"]
     assert "mine.example.com" in (await asha.get("/")).text
-    for page in ("/", "/status", "/api/status"):
+    for page in ("/", "/api/status"):
         assert "mine.example.com" not in (await ravi.get(page)).text
 
     site_id = added.json()["id"]

@@ -140,8 +140,12 @@ const lane = (() => {
     if (!key) return;
     if (key === "demo") return run("outage");
     if (key === "plot") return document.getElementById("address").focus();
-    const row = document.querySelector(`#mine details[data-id="${key.split("-")[1]}"]`);
-    if (!key.startsWith("mine") || !row) { location.href = "/status"; return; }
+    const row = key.startsWith("mine") && document.querySelector(`#mine details[data-id="${key.split("-")[1]}"]`);
+    if (!row) {
+      const url = document.querySelector(`#homes [data-key="${key}"]`)?.dataset.url;
+      if (url) open(url, "_blank", "noopener");
+      return;
+    }
     row.open = true;
     row.scrollIntoView({ block: "center", behavior: still.matches ? "auto" : "smooth" });
   });

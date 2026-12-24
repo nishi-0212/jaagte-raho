@@ -1,7 +1,7 @@
 {% from "_man.html" import man %}
 <div id="homes" data-live hidden>
     {% if demo %}<i data-key="demo" data-kind="house" data-name="Demo site" data-status="{{ "down" if mood == "down" else "up" }}"></i>{% endif %}
-    {% for s in neighbours %}<i data-key="public-{{ s.id }}" data-kind="house" data-name="{{ s.name }}" data-status="{{ s.status }}"></i>{% endfor %}
+    {% for s in neighbours %}<i data-key="public-{{ s.id }}" data-kind="house" data-name="{{ s.name }}" data-status="{{ s.status }}" data-url="{{ s.url }}"></i>{% endfor %}
     {% for s in sites %}<i data-key="mine-{{ s.id }}" data-kind="house" data-name="{{ s.name }}" data-status="{{ s.status }}"></i>{% endfor %}
     {% if visitor_sites and sites|length < limit %}<i data-key="plot" data-kind="plot" data-name="Your site here"></i>{% endif %}
   </div>

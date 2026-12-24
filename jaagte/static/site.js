@@ -20,6 +20,8 @@ const site = (() => {
   }
   const SOUNDS = {
     knock() { tone(210, 70, 0, .1, "triangle", .5); tone(210, 70, .22, .1, "triangle", .5); },
+    tap() { tone(230, 75, 0, .09, "triangle", .5); },
+    thunder() { tone(90, 30, 0, 1.1, "sawtooth", .12); tone(70, 28, .12, 1.3, "square", .05); },
     call() { for (let n = 0; n < 9; n++) tone(n % 2 ? 2250 : 2500, 2350, n * .055, .06, "sine", .1); },
     good() { [523, 659, 784].forEach((f, n) => tone(f, f, n * .09, .3)); },
     bad() { tone(300, 110, 0, .4, "sawtooth", .06); },

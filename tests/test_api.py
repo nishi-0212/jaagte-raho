@@ -97,8 +97,8 @@ async def test_delete(api, pool, add_site):
 
 async def test_public_page_is_escaped_and_hides_query_strings(api):
     await api.post("/api/sites", json=SITE | {"name": "<script>x</script>"})
-    page = (await api.get("/status", headers={"Authorization": ""})).text
-    assert "&lt;script&gt;" in page and "<script>" not in page
+    page = (await api.get("/", headers={"Authorization": ""})).text
+    assert "&lt;script&gt;" in page and "<script>x" not in page
     assert "https://demo.example.com/health" in page and "hush" not in page
     assert "hush" not in (await api.get("/api/status")).text
 
@@ -125,30 +125,18 @@ def test_uptime_never_rounds_up_to_perfect():
     assert uptime_percent(0, 0) is None
 
 
-async def test_page_admits_when_checks_have_stopped(api, pool, add_site):
+async def test_it_admits_when_checks_have_stopped(api, pool, add_site):
     site_id = await add_site()
     site = await load_site(pool, site_id)
     await record(pool, site_id, site["seq"], Result(True, 5, 200), [])
-    assert "All is well" in (await api.get("/status")).text
+
+    async def status():
+        return (await api.get("/api/status")).json()["sites"][0]["status"]
+
+    assert await status() == "up"
     await pool.execute("UPDATE sites SET last_checked_at = now() - interval '1 hour'")
-    page = (await api.get("/status")).text
-    assert "Not checked recently" in page and "All is well" not in page
-
-
-@pytest.mark.parametrize(
-    "histories, headline",
-    [
-        ([], "Nothing to watch yet."),
-        (["."], "All is well."),
-        ([".", ""], "Taking a first look."),
-        ([".", "xxx"], "Demo is down."),
-        (["xxx", "xxx"], "2 sites are down."),
-    ],
-)
-async def test_the_page_says_one_clear_thing(api, pool, add_site, histories, headline):
-    for history in histories:
-        await play(pool, await add_site(), history, [])
-    assert f"<h1>{headline}</h1>" in (await api.get("/status")).text
+    assert await status() == "stale"
+    assert 'data-status="stale"' in (await api.get("/")).text
 
 
 async def test_health(api, queue):

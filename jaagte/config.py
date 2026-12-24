@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     admin_token: str = ""
 
     port: int = 8000  # used by jaagte.solo
-    repo_url: str = ""  # shown as a "Code" link on the status page
+    repo_url: str = ""  # shown as a "Code" link in the top bar
     demo: bool = False  # let visitors break a demo site; needs a single web process
     demo_interval_seconds: int = 3
     visitor_sites: bool = False  # let anyone watch a few sites from the home page
